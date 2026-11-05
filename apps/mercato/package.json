@@ -59,6 +59,7 @@
     "@open-mercato/kms-driver-vault": "workspace:*",
     "@open-mercato/marketing-automation": "workspace:*",
     "@open-mercato/onboarding": "workspace:*",
+    "@open-mercato/product-configurator": "workspace:*",
     "@open-mercato/queue": "workspace:*",
     "@open-mercato/queue-provider-bullmq": "workspace:*",
     "@open-mercato/queue-provider-local": "workspace:*",
