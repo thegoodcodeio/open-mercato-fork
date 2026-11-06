@@ -87,6 +87,7 @@ export const ALLOWED_SECRET_LIKE_COLUMNS: Readonly<Record<string, string>> = {
   request_hash: 'Idempotency fingerprint, not a secret.',
   hash: 'Product configurator content fingerprint, not a secret.',
   draft_hash: 'Product configurator content fingerprint, not a secret.',
+  model_version_hash: 'Product configurator content fingerprint, not a secret.',
   credential_mode: 'Enum describing how credentials are supplied.',
   credentials_ref: 'Reference id of a credential record, not the credential.',
   previous_secret_set_at: 'Timestamp only.',
