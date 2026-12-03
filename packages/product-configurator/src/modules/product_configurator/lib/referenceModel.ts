@@ -17,6 +17,11 @@ export const REFERENCE_PARTS: readonly ReferencePart[] = [
   { sku: 'TH-HEATER', title: 'Cab heater', unit: 'pc', unitPriceNet: '412.3350' },
   { sku: 'TH-AUX-VALVE', title: 'Auxiliary hydraulic valve block', unit: 'pc', unitPriceNet: '845.0000' },
   { sku: 'TH-HOSE-M', title: 'Hydraulic hose', unit: 'm', unitPriceNet: '7.4125' },
+  { sku: 'TH-TYRE-HD', title: 'Heavy-duty tyre upgrade, per wheel', unit: 'pc', unitPriceNet: '386.2500' },
+  { sku: 'TH-BALLAST-100', title: 'Rear ballast slab 100 kg', unit: 'pc', unitPriceNet: '148.5000' },
+  { sku: 'TH-LIGHT-FRONT', title: 'Front LED work lights, pair', unit: 'pc', unitPriceNet: '264.0000' },
+  { sku: 'TH-LIGHT-REAR', title: 'Rear LED work lights, pair', unit: 'pc', unitPriceNet: '238.9000' },
+  { sku: 'TH-WINTER-KIT', title: 'Engine block heater kit', unit: 'pc', unitPriceNet: '312.4050' },
 ]
 
 /** A neutral reference model: an agricultural telehandler. Seeded as an example and used by the golden-value tests. */
@@ -24,7 +29,9 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
   const isTrue = (featureKey: string) => ({ kind: 'compare' as const, featureKey, op: 'eq' as const, value: 'true' })
   return {
     schemaVersion: 1,
-    commercial: { currencyCode: commercial.currencyCode, priceKindId: commercial.priceKindId, allowPromotions: false },
+    commercial: { currencyCode: commercial.currencyCode, priceKindId: commercial.priceKindId, allowPromotions: false,
+      priceDisclaimer: 'Net prices ex works, without delivery and commissioning.',
+    },
     fixedSpecification: [
       { label: 'Engine', value: '75 kW diesel' },
       { label: 'Drive', value: '4x4, four-wheel steering' },
@@ -32,6 +39,7 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
     features: [
       {
         key: 'paint',
+        group: 'Finish',
         label: 'Paint',
         type: 'color',
         options: [
@@ -44,6 +52,7 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
       },
       {
         key: 'boom',
+        group: 'Machine',
         label: 'Boom length',
         type: 'choice',
         options: [
@@ -57,6 +66,7 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
       },
       {
         key: 'attachment',
+        group: 'Machine',
         label: 'Attachment',
         type: 'choice',
         options: [
@@ -67,9 +77,18 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
         order: 2,
         inSummary: true,
       },
-      { key: 'aux_hydraulics', label: 'Auxiliary hydraulics', type: 'boolean', default: false, order: 5, inSummary: true },
+      {
+        key: 'aux_hydraulics',
+        group: 'Machine',
+        label: 'Auxiliary hydraulics',
+        type: 'boolean',
+        default: false,
+        order: 5,
+        inSummary: true,
+      },
       {
         key: 'cab',
+        group: 'Cab',
         label: 'Cab',
         type: 'choice',
         options: [
@@ -82,6 +101,7 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
       },
       {
         key: 'heater',
+        group: 'Cab',
         label: 'Cab heater',
         type: 'boolean',
         default: false,
@@ -89,6 +109,49 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
         inSummary: true,
         visibleWhen: [{ kind: 'compare', featureKey: 'cab', op: 'eq', value: 'enclosed' }],
       },
+      {
+        key: 'tyres',
+        group: 'Machine',
+        label: 'Tyres',
+        type: 'choice',
+        options: [
+          { value: 'standard', label: 'Standard tread', order: 1 },
+          { value: 'agri', label: 'Farm tread', order: 2 },
+          { value: 'heavy', label: 'Heavy-duty', order: 3 },
+        ],
+        optionsFromLookup: 'tyres_by_boom',
+        default: 'standard',
+        order: 7,
+        inSummary: true,
+      },
+      {
+        key: 'ballast_kg',
+        group: 'Machine',
+        label: 'Rear ballast',
+        type: 'number',
+        min: 0,
+        max: 600,
+        step: 100,
+        unit: 'kg',
+        default: 0,
+        order: 8,
+        inSummary: true,
+      },
+      {
+        key: 'lights',
+        group: 'Cab',
+        label: 'Work lights',
+        type: 'choice',
+        options: [
+          { value: 'none', label: 'None', order: 1 },
+          { value: 'front', label: 'Front', order: 2 },
+          { value: 'front rear', label: 'Front and rear', order: 3 },
+        ],
+        default: 'none',
+        order: 9,
+        inSummary: true,
+      },
+      { key: 'winter_pack', group: 'Cab', label: 'Winter package', type: 'boolean', default: false, order: 10, inSummary: true },
     ],
     rules: [
       {
@@ -113,6 +176,104 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
         featureKeys: ['attachment', 'boom'],
         order: 2,
       },
+      {
+        id: 'F-WINTER-CAB',
+        label: 'The winter package comes with the enclosed cab',
+        effect: 'force',
+        when: [isTrue('winter_pack')],
+        action: { kind: 'set', featureKey: 'cab', value: 'enclosed' },
+        messageTemplate: 'The winter package comes with the enclosed cab.',
+        featureKeys: ['winter_pack', 'cab'],
+        order: 3,
+      },
+      {
+        id: 'F-WINTER-HEATER',
+        label: 'The winter package comes with the cab heater',
+        effect: 'force',
+        when: [isTrue('winter_pack'), { kind: 'compare', featureKey: 'cab', op: 'eq', value: 'enclosed' }],
+        action: { kind: 'set', featureKey: 'heater', value: true },
+        messageTemplate: 'The winter package comes with the cab heater.',
+        featureKeys: ['winter_pack', 'heater'],
+        order: 4,
+      },
+      {
+        id: 'F-WINTER-LIGHTS',
+        label: 'The winter package comes with front work lights',
+        effect: 'force',
+        when: [isTrue('winter_pack'), { kind: 'not_includes', featureKey: 'lights', value: 'front' }],
+        action: { kind: 'map', featureKey: 'lights', from: { none: 'front' } },
+        messageTemplate: 'The winter package comes with front work lights.',
+        featureKeys: ['winter_pack', 'lights'],
+        order: 5,
+      },
+      {
+        id: 'F-TYRES-BOOM',
+        label: 'Tyres not approved for the boom are replaced',
+        effect: 'force',
+        when: [{ kind: 'not_in_lookup', featureKey: 'tyres', lookupKey: 'tyres_by_boom', keyedBy: 'boom' }],
+        action: { kind: 'lookup_default', featureKey: 'tyres', lookupKey: 'tyres_by_boom', keyedBy: 'boom' },
+        messageTemplate: 'These tyres are not approved for this boom, so the default tyres are fitted.',
+        featureKeys: ['tyres', 'boom'],
+        order: 6,
+      },
+      {
+        id: 'E-REAR-LIGHTS-CAB',
+        label: 'Rear work lights need the enclosed cab',
+        effect: 'error',
+        when: [
+          { kind: 'includes', featureKey: 'lights', value: 'rear' },
+          { kind: 'compare', featureKey: 'cab', op: 'neq', value: 'enclosed' },
+        ],
+        messageTemplate: 'Rear work lights mount on the cab roof and cannot be fitted to the {feature.cab}.',
+        featureKeys: ['lights', 'cab'],
+        order: 7,
+      },
+      {
+        id: 'S-HEAVY-TYRES',
+        label: 'Heavy-duty tyres cost extra',
+        effect: 'surcharge',
+        when: [{ kind: 'compare', featureKey: 'tyres', op: 'eq', value: 'heavy' }],
+        messageTemplate: 'Heavy-duty tyres add {line.heavy_tyres.total}.',
+        featureKeys: ['tyres'],
+        order: 8,
+      },
+      {
+        id: 'W-LOW-NET-LOAD',
+        label: 'A low net load needs rear ballast',
+        effect: 'warning',
+        when: [
+          { kind: 'calculated', formulaKey: 'net_load_kg', op: 'lte', value: 2600 },
+          { kind: 'compare', featureKey: 'ballast_kg', op: 'lt', value: 200 },
+        ],
+        messageTemplate: 'Only {formula.net_load_kg} kg is left for the load. Add at least 200 kg of rear ballast.',
+        featureKeys: ['ballast_kg', 'attachment', 'boom'],
+        order: 9,
+      },
+      {
+        id: 'W-BALLAST-TYRES',
+        label: 'Heavy-duty tyres are recommended from 400 kg of ballast',
+        effect: 'warning',
+        when: [
+          { kind: 'calculated', formulaKey: 'ballast_slabs', op: 'gte', value: 4 },
+          { kind: 'compare', featureKey: 'ballast_kg', op: 'lte', value: 500 },
+          { kind: 'compare', featureKey: 'tyres', op: 'neq', value: 'heavy' },
+        ],
+        messageTemplate: 'Heavy-duty tyres are recommended with {formula.ballast_slabs} ballast slabs.',
+        featureKeys: ['ballast_kg', 'tyres'],
+        order: 10,
+      },
+      {
+        id: 'E-BALLAST-TYRES',
+        label: '600 kg of ballast needs heavy-duty tyres',
+        effect: 'error',
+        when: [
+          { kind: 'compare', featureKey: 'ballast_kg', op: 'gte', value: 600 },
+          { kind: 'compare', featureKey: 'tyres', op: 'neq', value: 'heavy' },
+        ],
+        messageTemplate: '600 kg of rear ballast needs heavy-duty tyres.',
+        featureKeys: ['ballast_kg', 'tyres'],
+        order: 11,
+      },
     ],
     formulas: [
       {
@@ -128,6 +289,24 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
         decimals: 1,
       },
       { key: 'rated_load_kg', label: 'Rated load', expr: { kind: 'lookup', lookupKey: 'rated_load' }, unit: 'kg', decimals: 0 },
+      {
+        key: 'net_load_kg',
+        label: 'Rated load without the attachment',
+        expr: {
+          kind: 'op',
+          op: '-',
+          left: { kind: 'formula', formulaKey: 'rated_load_kg' },
+          right: { kind: 'lookup', lookupKey: 'attachment_weight' },
+        },
+        unit: 'kg',
+        decimals: 0,
+      },
+      {
+        key: 'ballast_slabs',
+        label: 'Ballast slabs',
+        expr: { kind: 'op', op: '/', left: { kind: 'feature', featureKey: 'ballast_kg' }, right: { kind: 'const', value: 100 } },
+        decimals: 0,
+      },
     ],
     lookups: [
       {
@@ -160,6 +339,26 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
           { match: '14', value: 3000 },
         ],
       },
+      {
+        kind: 'value',
+        key: 'attachment_weight',
+        label: 'Attachment weight',
+        keyedBy: 'attachment',
+        rows: [
+          { match: 'forks', value: 190 },
+          { match: 'bucket', value: 430 },
+        ],
+      },
+      {
+        kind: 'permitted',
+        key: 'tyres_by_boom',
+        label: 'Tyres approved for each boom',
+        keyedBy: 'boom',
+        rows: [
+          { match: '10', values: ['standard', 'agri', 'heavy'], default: 'standard' },
+          { match: '14', values: ['standard', 'heavy'], default: 'standard' },
+        ],
+      },
     ],
     bom: [
       { id: 'chassis', sku: 'TH-CHASSIS', uom: 'pc', quantity: 1, when: [], order: 1 },
@@ -184,6 +383,40 @@ export function buildReferenceDefinition(commercial: { currencyCode: string; pri
       { id: 'aux_valve', sku: 'TH-AUX-VALVE', uom: 'pc', quantity: 1, when: [isTrue('aux_hydraulics')], order: 6 },
       { id: 'aux_hose', sku: 'TH-HOSE-M', uom: 'm', quantity: { formulaKey: 'hose_m' }, when: [isTrue('aux_hydraulics')], order: 7 },
       { id: 'spare_hose', sku: 'TH-HOSE-M', uom: 'm', quantity: 5, when: [isTrue('aux_hydraulics')], order: 8 },
+      {
+        id: 'heavy_tyres',
+        sku: 'TH-TYRE-HD',
+        uom: 'pc',
+        quantity: 4,
+        when: [{ kind: 'compare', featureKey: 'tyres', op: 'eq', value: 'heavy' }],
+        ruleId: 'S-HEAVY-TYRES',
+        order: 9,
+      },
+      {
+        id: 'ballast',
+        sku: 'TH-BALLAST-100',
+        uom: 'pc',
+        quantity: { formulaKey: 'ballast_slabs' },
+        when: [{ kind: 'compare', featureKey: 'ballast_kg', op: 'gt', value: 0 }],
+        order: 10,
+      },
+      {
+        id: 'light_front',
+        sku: 'TH-LIGHT-FRONT',
+        uom: 'pc',
+        quantity: 1,
+        when: [{ kind: 'includes', featureKey: 'lights', value: 'front' }],
+        order: 11,
+      },
+      {
+        id: 'light_rear',
+        sku: 'TH-LIGHT-REAR',
+        uom: 'pc',
+        quantity: 1,
+        when: [{ kind: 'includes', featureKey: 'lights', value: 'rear' }],
+        order: 12,
+      },
+      { id: 'winter_kit', sku: 'TH-WINTER-KIT', uom: 'pc', quantity: 1, when: [isTrue('winter_pack')], order: 13 },
     ],
   }
 }
