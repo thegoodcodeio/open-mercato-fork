@@ -35,6 +35,11 @@ function totals(priced: ReturnType<typeof evaluatePrice>) {
   return priced.bom.map((line) => [line.bomId, line.sku, line.quantity, line.total])
 }
 
+const DEFAULT_LINES = [
+  ['chassis', 'TH-CHASSIS', '1', '41250.00'],
+  ['boom', 'TH-BOOM-10', '1', '6400.00'],
+  ['attachment', 'TH-ATT-FORKS', '1', '1180.00'],
+]
 const USD_PRICES = Object.fromEntries(REFERENCE_PARTS.map((part) => [part.sku, part.unitPriceNet]))
 const HOSE_TIER_1 = '7.4125'
 const HOSE_TIER_2 = '6.9875'
@@ -58,6 +63,8 @@ describe('golden values on the reference telehandler', () => {
     // net = 41250.00 + 6400.00 + 1180.00 = 48830.00
     const { structure, priced } = evaluate('USD', {}, USD_PRICES)
     expect(structure.forced).toEqual([])
+    expect(structure.errors).toEqual([])
+    expect(structure.warnings).toEqual([])
     expect(totals(priced)).toEqual([
       ['chassis', 'TH-CHASSIS', '1', '41250.00'],
       ['boom', 'TH-BOOM-10', '1', '6400.00'],
@@ -73,6 +80,9 @@ describe('golden values on the reference telehandler', () => {
     const { structure, priced } = evaluate('USD', FULL_OPTIONS, { ...USD_PRICES, 'TH-HOSE-M': HOSE_TIER_1 })
     // net_load_kg = 3500 - 430 = 3070; ballast_slabs = 0 / 100 = 0
     expect(structure.calculated).toEqual({ hose_m: 20.5, rated_load_kg: 3500, net_load_kg: 3070, ballast_slabs: 0 })
+    // every option is picked by hand and hose_m = 20.5 is not above 25, so nothing is forced
+    expect(structure.forced).toEqual([])
+    expect(structure.errors).toEqual([])
     expect(structure.warnings).toEqual([])
     expect(totals(priced)).toEqual([
       ['chassis', 'TH-CHASSIS', '1', '41250.00'],
@@ -100,6 +110,9 @@ describe('golden values on the reference telehandler', () => {
     ])
     expect(structure.visibility.heater).toBe(false)
     expect(structure.selections.heater).toBe(false)
+    // forks: net_load_kg = 3000 - 190 = 2810 > 2600, so no warning
+    expect(structure.errors).toEqual([])
+    expect(structure.warnings).toEqual([])
     expect(totals(priced)).toEqual([
       ['chassis', 'TH-CHASSIS', '1', '41250.00'],
       ['boom', 'TH-BOOM-14', '1', '9150.50'],
@@ -115,20 +128,50 @@ describe('golden values on the reference telehandler', () => {
   it('reads the rated load lookup in a warning when the bucket goes on the long boom', () => {
     // rated_load_kg = 3000 for the 14 m boom, below 3200, and the attachment is the bucket
     // net_load_kg = 3000 - 430 = 2570 <= 2600 with ballast 0 < 200, so W-LOW-NET-LOAD follows
-    const { structure } = evaluate('USD', { boom: '14', attachment: 'bucket' }, { ...USD_PRICES, 'TH-HOSE-M': HOSE_TIER_2 })
+    // hose_m = 28.5 > 25 forces auxiliary hydraulics; tier-2 hose 199.14 + 34.94
+    // net = 41250.00 + 9150.50 + 1625.75 + 845.00 + 199.14 + 34.94 = 53105.33
+    const { structure, priced } = evaluate('USD', { boom: '14', attachment: 'bucket' }, { ...USD_PRICES, 'TH-HOSE-M': HOSE_TIER_2 })
     expect(structure.warnings).toEqual([
       { ruleId: 'W-BUCKET-LOAD', params: { 'feature.attachment': 'bucket', 'lookup.rated_load': 3000 } },
       { ruleId: 'W-LOW-NET-LOAD', params: { 'formula.net_load_kg': 2570 } },
     ])
+    expect(structure.forced).toEqual([
+      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true },
+    ])
+    expect(structure.errors).toEqual([])
+    expect(totals(priced)).toEqual([
+      ['chassis', 'TH-CHASSIS', '1', '41250.00'],
+      ['boom', 'TH-BOOM-14', '1', '9150.50'],
+      ['attachment', 'TH-ATT-BUCKET', '1', '1625.75'],
+      ['aux_valve', 'TH-AUX-VALVE', '1', '845.00'],
+      ['aux_hose', 'TH-HOSE-M', '28.5', '199.14'],
+      ['spare_hose', 'TH-HOSE-M', '5', '34.94'],
+    ])
+    expect(priced.netPrice).toBe('53105.33')
   })
 
   it('drops the low net load warning once 200 kg of ballast is on (calculated lte, compare lt)', () => {
     // net_load_kg is still 2570 <= 2600, but ballast 200 is not below 200
+    // ballast 148.5000 x 2 = 297.00; net = 53105.33 + 297.00 = 53402.33
     const selections = { boom: '14', attachment: 'bucket', ballast_kg: 200 }
-    const { structure } = evaluate('USD', selections, { ...USD_PRICES, 'TH-HOSE-M': HOSE_TIER_2 })
+    const { structure, priced } = evaluate('USD', selections, { ...USD_PRICES, 'TH-HOSE-M': HOSE_TIER_2 })
     expect(structure.warnings).toEqual([
       { ruleId: 'W-BUCKET-LOAD', params: { 'feature.attachment': 'bucket', 'lookup.rated_load': 3000 } },
     ])
+    expect(structure.forced).toEqual([
+      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true },
+    ])
+    expect(structure.errors).toEqual([])
+    expect(totals(priced)).toEqual([
+      ['chassis', 'TH-CHASSIS', '1', '41250.00'],
+      ['boom', 'TH-BOOM-14', '1', '9150.50'],
+      ['attachment', 'TH-ATT-BUCKET', '1', '1625.75'],
+      ['aux_valve', 'TH-AUX-VALVE', '1', '845.00'],
+      ['aux_hose', 'TH-HOSE-M', '28.5', '199.14'],
+      ['spare_hose', 'TH-HOSE-M', '5', '34.94'],
+      ['ballast', 'TH-BALLAST-100', '2', '297.00'],
+    ])
+    expect(priced.netPrice).toBe('53402.33')
   })
 
   it('recommends heavy-duty tyres from 400 kg of ballast (calculated gte, compare lte)', () => {
@@ -137,7 +180,20 @@ describe('golden values on the reference telehandler', () => {
     const { structure, priced } = evaluate('USD', { ballast_kg: 400 }, USD_PRICES)
     expect(structure.warnings).toEqual([{ ruleId: 'W-BALLAST-TYRES', params: { 'formula.ballast_slabs': 4 } }])
     expect(structure.errors).toEqual([])
+    expect(structure.forced).toEqual([])
+    expect(totals(priced)).toEqual([...DEFAULT_LINES, ['ballast', 'TH-BALLAST-100', '4', '594.00']])
     expect(priced.netPrice).toBe('49424.00')
+  })
+
+  it('still recommends heavy-duty tyres at exactly 500 kg of ballast (compare lte at its boundary)', () => {
+    // ballast_slabs = 500 / 100 = 5 >= 4, ballast 500 <= 500 holds only because the comparison includes equality
+    // 500 < 600, so no error; ballast 148.5000 x 5 = 742.50; net = 48830.00 + 742.50 = 49572.50
+    const { structure, priced } = evaluate('USD', { ballast_kg: 500 }, USD_PRICES)
+    expect(structure.warnings).toEqual([{ ruleId: 'W-BALLAST-TYRES', params: { 'formula.ballast_slabs': 5 } }])
+    expect(structure.errors).toEqual([])
+    expect(structure.forced).toEqual([])
+    expect(totals(priced)).toEqual([...DEFAULT_LINES, ['ballast', 'TH-BALLAST-100', '5', '742.50']])
+    expect(priced.netPrice).toBe('49572.50')
   })
 
   it('blocks 600 kg of ballast on standard tyres and accepts it on heavy-duty tyres (compare gte)', () => {
@@ -146,12 +202,21 @@ describe('golden values on the reference telehandler', () => {
     const blocked = evaluate('USD', { ballast_kg: 600 }, USD_PRICES)
     expect(blocked.structure.errors).toEqual([{ ruleId: 'E-BALLAST-TYRES', params: {} }])
     expect(blocked.structure.warnings).toEqual([])
+    expect(blocked.structure.forced).toEqual([])
     expect(blocked.structure.finalisable).toBe(false)
+    expect(totals(blocked.priced)).toEqual([...DEFAULT_LINES, ['ballast', 'TH-BALLAST-100', '6', '891.00']])
     expect(blocked.priced.netPrice).toBe('49721.00')
     // heavy tyres 386.2500 x 4 = 1545.00; net = 49721.00 + 1545.00 = 51266.00
     const accepted = evaluate('USD', { ballast_kg: 600, tyres: 'heavy' }, USD_PRICES)
     expect(accepted.structure.errors).toEqual([])
+    expect(accepted.structure.warnings).toEqual([])
+    expect(accepted.structure.forced).toEqual([])
     expect(accepted.structure.finalisable).toBe(true)
+    expect(totals(accepted.priced)).toEqual([
+      ...DEFAULT_LINES,
+      ['heavy_tyres', 'TH-TYRE-HD', '4', '1545.00'],
+      ['ballast', 'TH-BALLAST-100', '6', '891.00'],
+    ])
     expect(accepted.priced.netPrice).toBe('51266.00')
   })
 
@@ -161,6 +226,8 @@ describe('golden values on the reference telehandler', () => {
     // net = 48830.00 + 264.00 + 238.90 = 49332.90
     const { structure, priced } = evaluate('USD', { lights: 'front rear' }, USD_PRICES)
     expect(structure.errors).toEqual([{ ruleId: 'E-REAR-LIGHTS-CAB', params: { 'feature.cab': 'open' } }])
+    expect(structure.warnings).toEqual([])
+    expect(structure.forced).toEqual([])
     expect(structure.finalisable).toBe(false)
     expect(totals(priced)).toEqual([
       ['chassis', 'TH-CHASSIS', '1', '41250.00'],
@@ -177,7 +244,15 @@ describe('golden values on the reference telehandler', () => {
     // net = 49332.90 + 3990.00 = 53322.90
     const { structure, priced } = evaluate('USD', { lights: 'front rear', cab: 'enclosed' }, USD_PRICES)
     expect(structure.errors).toEqual([])
+    expect(structure.warnings).toEqual([])
+    expect(structure.forced).toEqual([])
     expect(structure.finalisable).toBe(true)
+    expect(totals(priced)).toEqual([
+      ...DEFAULT_LINES,
+      ['cab', 'TH-CAB-ENCL', '1', '3990.00'],
+      ['light_front', 'TH-LIGHT-FRONT', '1', '264.00'],
+      ['light_rear', 'TH-LIGHT-REAR', '1', '238.90'],
+    ])
     expect(priced.netPrice).toBe('53322.90')
   })
 
@@ -186,6 +261,9 @@ describe('golden values on the reference telehandler', () => {
     // net = 48830.00 + 1545.00 = 50375.00
     const { structure, priced } = evaluate('USD', { tyres: 'heavy' }, USD_PRICES)
     expect(structure.surcharges).toEqual([{ ruleId: 'S-HEAVY-TYRES', bomId: 'heavy_tyres', params: {} }])
+    expect(structure.errors).toEqual([])
+    expect(structure.warnings).toEqual([])
+    expect(structure.forced).toEqual([])
     expect(structure.bom.find((line) => line.bomId === 'heavy_tyres')?.ruleId).toBe('S-HEAVY-TYRES')
     expect(totals(priced)).toEqual([
       ['chassis', 'TH-CHASSIS', '1', '41250.00'],
@@ -208,6 +286,8 @@ describe('golden values on the reference telehandler', () => {
       { featureKey: 'heater', ruleId: 'F-WINTER-HEATER', from: false, to: true },
     ])
     expect(structure.visibility.heater).toBe(true)
+    expect(structure.errors).toEqual([])
+    expect(structure.warnings).toEqual([])
     expect(totals(priced)).toEqual([
       ['chassis', 'TH-CHASSIS', '1', '41250.00'],
       ['boom', 'TH-BOOM-10', '1', '6400.00'],
@@ -220,8 +300,10 @@ describe('golden values on the reference telehandler', () => {
     expect(priced.netPrice).toBe('53808.75')
   })
 
-  it('leaves lights that already include the front pair alone when the winter package maps them', () => {
+  it('adds the winter package to lights that already include the front pair without changing them', () => {
     // lights "front rear" includes front, so F-WINTER-LIGHTS does not hold; the forced enclosed cab clears the rear lights error
+    // this result alone does not prove not_includes: the map has no entry for "front rear", so the lights would stay either way
+    // the false branch of not_includes is asserted directly in conditions.test.ts, a map without an entry in structure.test.ts
     // net = 53808.75 + rear lights 238.90 = 54047.65
     const { structure, priced } = evaluate('USD', { winter_pack: true, lights: 'front rear' }, USD_PRICES)
     expect(structure.forced).toEqual([
@@ -229,6 +311,15 @@ describe('golden values on the reference telehandler', () => {
       { featureKey: 'heater', ruleId: 'F-WINTER-HEATER', from: false, to: true },
     ])
     expect(structure.errors).toEqual([])
+    expect(structure.warnings).toEqual([])
+    expect(totals(priced)).toEqual([
+      ...DEFAULT_LINES,
+      ['cab', 'TH-CAB-ENCL', '1', '3990.00'],
+      ['heater', 'TH-HEATER', '1', '412.34'],
+      ['light_front', 'TH-LIGHT-FRONT', '1', '264.00'],
+      ['light_rear', 'TH-LIGHT-REAR', '1', '238.90'],
+      ['winter_kit', 'TH-WINTER-KIT', '1', '312.41'],
+    ])
     expect(priced.netPrice).toBe('54047.65')
   })
 
@@ -240,6 +331,8 @@ describe('golden values on the reference telehandler', () => {
     expect(structure.selections.tyres).toBe('agri')
     expect(structure.forced).toEqual([])
     expect(structure.errors).toEqual([])
+    expect(structure.warnings).toEqual([])
+    expect(totals(priced)).toEqual(DEFAULT_LINES)
     expect(priced.netPrice).toBe('48830.00')
   })
 
@@ -254,6 +347,15 @@ describe('golden values on the reference telehandler', () => {
       { featureKey: 'tyres', ruleId: 'F-TYRES-BOOM', from: 'agri', to: 'standard' },
     ])
     expect(structure.errors).toEqual([])
+    expect(structure.warnings).toEqual([])
+    expect(totals(priced)).toEqual([
+      ['chassis', 'TH-CHASSIS', '1', '41250.00'],
+      ['boom', 'TH-BOOM-14', '1', '9150.50'],
+      ['attachment', 'TH-ATT-FORKS', '1', '1180.00'],
+      ['aux_valve', 'TH-AUX-VALVE', '1', '845.00'],
+      ['aux_hose', 'TH-HOSE-M', '28.5', '199.14'],
+      ['spare_hose', 'TH-HOSE-M', '5', '34.94'],
+    ])
     expect(priced.netPrice).toBe('52659.58')
   })
 
@@ -263,6 +365,10 @@ describe('golden values on the reference telehandler', () => {
     // net = 41250.00 + 6400.00 + 1625.75 + 445.50 = 49721.25
     const { structure, priced } = evaluate('USD', { attachment: 'bucket', ballast_kg: 300 }, USD_PRICES)
     expect(structure.calculated).toEqual({ hose_m: 20.5, rated_load_kg: 3500, net_load_kg: 3070, ballast_slabs: 3 })
+    // rated load 3500 is not below 3200, net load 3070 > 2600 and 3 slabs < 4: no warning
+    expect(structure.forced).toEqual([])
+    expect(structure.errors).toEqual([])
+    expect(structure.warnings).toEqual([])
     expect(totals(priced)).toEqual([
       ['chassis', 'TH-CHASSIS', '1', '41250.00'],
       ['boom', 'TH-BOOM-10', '1', '6400.00'],

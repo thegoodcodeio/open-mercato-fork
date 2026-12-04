@@ -68,6 +68,7 @@ describe('conditions', () => {
   it('compares calculated formula values', () => {
     expect(holds({ kind: 'calculated', formulaKey: 'pipe_meters', op: 'gt', value: 8.2 })).toBe(true)
     expect(holds({ kind: 'calculated', formulaKey: 'pipe_meters', op: 'lt', value: 8.25 })).toBe(false)
+    expect(holds({ kind: 'calculated', formulaKey: 'pipe_meters', op: 'lte', value: 8.25 })).toBe(true)
   })
 
   it('treats an empty list as true and combines conditions with AND', () => {
