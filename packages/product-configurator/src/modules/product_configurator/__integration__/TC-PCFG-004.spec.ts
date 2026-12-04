@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test } from '@playwright/test'
+import { expect, test, type APIRequestContext } from '@playwright/test'
 import { apiRequest, getAuthToken } from '@open-mercato/core/helpers/integration/api'
+import { deleteCatalogProductIfExists } from '@open-mercato/core/helpers/integration/catalogFixtures'
 import {
   apiRequestWithSelectedOrg,
   createOrganizationFixture,
@@ -19,21 +20,64 @@ import {
   PUBLISH_PATH,
   VALIDATE_PATH,
   VERSIONS_PATH,
+  buildDefinition,
   createModelFixture,
+  createPriceKindFixture,
+  createUnitProductFixture,
   deleteModelIfExists,
+  deletePriceKindIfExists,
+  publishModel,
+  readModel,
   uniqueSuffix,
 } from './helpers/fixtures'
 import { createUserWithFeatures, deleteScopedUser, type ScopedUser } from './helpers/users'
 
 const MANAGER_FEATURES = ['product_configurator.models.view', 'product_configurator.models.manage', 'catalog.products.view']
 
+type PublishedFixture = { modelId: string | null; versionId: string | null; productIds: string[]; priceKindId: string | null }
+
+/** `adminToken` acts in the home organization without a selected organization; `modelToken` must act there too. */
+async function publishModelFixture(
+  request: APIRequestContext,
+  adminToken: string,
+  modelToken: string,
+  fixture: PublishedFixture,
+): Promise<string> {
+  const suffix = uniqueSuffix()
+  const partSku = `QA-PCFG-004-PART-${suffix}`
+  const productId = await createUnitProductFixture(request, adminToken, { title: `QA PCFG 004 ${suffix}`, sku: `QA-PCFG-004-${suffix}` })
+  fixture.productIds.push(productId)
+  fixture.productIds.push(await createUnitProductFixture(request, adminToken, { title: `QA PCFG 004 part ${suffix}`, sku: partSku }))
+  fixture.priceKindId = await createPriceKindFixture(request, adminToken)
+  fixture.modelId = await createModelFixture(request, modelToken, {
+    productId,
+    priceKindId: fixture.priceKindId,
+    draftDefinition: buildDefinition({ priceKindId: fixture.priceKindId, partSku }),
+  })
+  const draft = await readModel(request, modelToken, fixture.modelId)
+  const published = await publishModel(request, modelToken, fixture.modelId, draft.updatedAt)
+  expect(published.status(), 'publish of the scoping fixture').toBe(200)
+  fixture.versionId = expectId((await readJsonSafe<{ modelVersionId?: string }>(published))?.modelVersionId, 'Publish should return a version id')
+  return fixture.versionId
+}
+
+async function cleanupPublishedFixture(request: APIRequestContext, adminToken: string, fixture: PublishedFixture): Promise<void> {
+  await deleteModelIfExists(request, adminToken, fixture.modelId)
+  await deletePriceKindIfExists(request, adminToken, fixture.priceKindId)
+  for (const id of fixture.productIds) await deleteCatalogProductIfExists(request, adminToken, id)
+}
+
 test.describe('TC-PCFG-004: organization and tenant scoping of models', () => {
   test('a model of another organization is invisible, and "all organizations" is rejected on custom routes', async ({ request }) => {
+    test.setTimeout(120_000)
     const token = await getAuthToken(request, 'superadmin')
+    const adminToken = await getAuthToken(request, 'admin')
     const { organizationId: homeOrganizationId, tenantId } = getTokenContext(token)
+    expect(getTokenContext(adminToken).organizationId).toBe(homeOrganizationId)
     const suffix = uniqueSuffix()
     let otherOrganizationId: string | null = null
     let modelId: string | null = null
+    const homePublished: PublishedFixture = { modelId: null, versionId: null, productIds: [], priceKindId: null }
 
     try {
       otherOrganizationId = await createOrganizationFixture(request, token, { name: `QA PCFG 004 ${suffix}`, tenantId })
@@ -64,6 +108,15 @@ test.describe('TC-PCFG-004: organization and tenant scoping of models', () => {
       const crossUpdate = await apiRequestWithSelectedOrg(request, 'PUT', MODELS_PATH, { ...fromHome, data: { id: modelId, title: 'Hijack' } })
       expect(crossUpdate.status()).toBe(404)
 
+      const homeVersionId = await publishModelFixture(request, adminToken, adminToken, homePublished)
+      const ownVersion = await apiRequestWithSelectedOrg(request, 'GET', `${VERSIONS_PATH}?id=${homeVersionId}`, fromHome)
+      expect(ownVersion.status(), 'the owning organization reads its published version').toBe(200)
+      const crossVersion = await apiRequestWithSelectedOrg(request, 'GET', `${VERSIONS_PATH}?id=${homeVersionId}`, {
+        token,
+        selectedOrgId: otherOrganizationId,
+      })
+      expect(crossVersion.status(), 'a version of another organization by id').toBe(404)
+
       const allOrganizations = { token, selectedOrgId: ALL_ORGANIZATIONS }
       for (const [method, path, data] of [
         ['POST', VALIDATE_PATH, { id: modelId }],
@@ -77,6 +130,7 @@ test.describe('TC-PCFG-004: organization and tenant scoping of models', () => {
       }
     } finally {
       await deleteModelIfExists(request, token, modelId, otherOrganizationId ?? undefined)
+      await cleanupPublishedFixture(request, adminToken, homePublished)
       await deleteOrganizationIfExists(request, token, otherOrganizationId)
     }
   })
@@ -84,6 +138,8 @@ test.describe('TC-PCFG-004: organization and tenant scoping of models', () => {
   test('a model of another tenant is invisible to a manager of the home tenant, and the reverse', async ({ request }) => {
     test.setTimeout(120_000)
     const superadminToken = await getAuthToken(request, 'superadmin')
+    const adminToken = await getAuthToken(request, 'admin')
+    expect(getTokenContext(adminToken).organizationId).toBe(getTokenContext(superadminToken).organizationId)
     const suffix = uniqueSuffix()
     let foreignTenantId: string | null = null
     let foreignOrganizationId: string | null = null
@@ -91,6 +147,7 @@ test.describe('TC-PCFG-004: organization and tenant scoping of models', () => {
     let homeManager: ScopedUser | null = null
     let foreignModelId: string | null = null
     let homeModelId: string | null = null
+    const homePublished: PublishedFixture = { modelId: null, versionId: null, productIds: [], priceKindId: null }
 
     try {
       const tenantResponse = await apiRequest(request, 'POST', '/api/directory/tenants', {
@@ -134,6 +191,12 @@ test.describe('TC-PCFG-004: organization and tenant scoping of models', () => {
       const foreignValidate = await apiRequest(request, 'POST', VALIDATE_PATH, { token: foreignAdmin.token, data: { id: homeModelId } })
       expect(foreignValidate.status()).toBe(404)
 
+      const homeVersionId = await publishModelFixture(request, adminToken, homeManager.token, homePublished)
+      const homeVersion = await apiRequest(request, 'GET', `${VERSIONS_PATH}?id=${homeVersionId}`, asHome)
+      expect(homeVersion.status(), 'the home tenant reads its published version').toBe(200)
+      const foreignVersion = await apiRequest(request, 'GET', `${VERSIONS_PATH}?id=${homeVersionId}`, { token: foreignAdmin.token })
+      expect(foreignVersion.status(), 'the foreign tenant cannot read a home-tenant version by id').toBe(404)
+
       const ownerRead = await apiRequest(request, 'GET', `${MODELS_PATH}?id=${foreignModelId}`, { token: foreignAdmin.token })
       const ownerBody = await readJsonSafe<{ items?: Array<{ id: string; title: string }> }>(ownerRead)
       expect(ownerBody?.items?.[0], 'the foreign model is unchanged and not deleted').toMatchObject({ id: foreignModelId, title: 'QA configurator model' })
@@ -147,6 +210,7 @@ test.describe('TC-PCFG-004: organization and tenant scoping of models', () => {
     } finally {
       await deleteModelIfExists(request, foreignAdmin?.token ?? null, foreignModelId)
       await deleteModelIfExists(request, homeManager?.token ?? null, homeModelId)
+      await cleanupPublishedFixture(request, adminToken, homePublished)
       await deleteScopedUser(request, superadminToken, foreignAdmin)
       await deleteScopedUser(request, superadminToken, homeManager)
       await deleteOrganizationIfExists(request, superadminToken, foreignOrganizationId)

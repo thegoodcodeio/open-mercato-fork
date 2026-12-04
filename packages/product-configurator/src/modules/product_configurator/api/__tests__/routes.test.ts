@@ -210,9 +210,21 @@ describe('POST /models/publish', () => {
     expect(runRouteMutationGuardsMock).toHaveBeenCalledWith(
       expect.objectContaining({
         auth: { userId: 'user-1', tenantId: TENANT_ID, organizationId: ORG_ID },
-        input: expect.objectContaining({ resourceKind: 'product_configurator.model', resourceId: MODEL_ID, operation: 'custom' }),
+        input: expect.objectContaining({ resourceKind: 'product.configurator.model', resourceId: MODEL_ID, operation: 'custom' }),
       }),
     )
+  })
+
+  it('presents the guard registry the same resource kind as the model CRUD route', async () => {
+    const { canonicalizeResourceTag, deriveResourceFromCommandId } = await import('@open-mercato/shared/lib/crud/cache')
+    const crudResourceKind = canonicalizeResourceTag(deriveResourceFromCommandId('product_configurator.models.update'))
+    runRouteMutationGuardsMock.mockResolvedValue({ ok: true, runAfterSuccess: jest.fn() })
+    commandExecuteMock.mockResolvedValue({ result: {}, logEntry: null })
+
+    await publish(postRequest('/models/publish', { id: MODEL_ID }))
+
+    const guardInput = runRouteMutationGuardsMock.mock.calls[0][0].input
+    expect(guardInput.resourceKind).toBe(crudResourceKind)
   })
 
   it('runs the publish command and the after-success callbacks', async () => {
@@ -275,6 +287,20 @@ describe('GET /model-versions', () => {
     const response = await getVersions(getRequest(`/model-versions?id=${VERSION_ID}`))
 
     expect(response.status).toBe(404)
+  })
+
+  it('reads a version by id only within the tenant and the selected organization', async () => {
+    findOneWithDecryptionMock.mockResolvedValue(null)
+
+    await getVersions(getRequest(`/model-versions?id=${VERSION_ID}`))
+
+    expect(findOneWithDecryptionMock).toHaveBeenCalledWith(
+      em,
+      expect.anything(),
+      { id: VERSION_ID, tenantId: TENANT_ID, organizationId: ORG_ID },
+      undefined,
+      { tenantId: TENANT_ID, organizationId: ORG_ID },
+    )
   })
 
   it('needs exactly one of modelId and id', async () => {
