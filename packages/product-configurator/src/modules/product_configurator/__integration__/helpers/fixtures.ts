@@ -9,7 +9,7 @@ export const VALIDATE_PATH = '/api/product_configurator/models/validate'
 export const PUBLISH_PATH = '/api/product_configurator/models/publish'
 export const VERSIONS_PATH = '/api/product_configurator/model-versions'
 export const CATALOG_ITEMS_PATH = '/api/product_configurator/catalog-items'
-export const MODEL_RESOURCE_KIND = 'product_configurator.model'
+export const MODEL_GUARD_RESOURCE_KIND = 'product.configurator.model'
 export const LOCK_HEADER = 'x-om-ext-optimistic-lock-expected-updated-at'
 export const ALL_ORGANIZATIONS = '__all__'
 

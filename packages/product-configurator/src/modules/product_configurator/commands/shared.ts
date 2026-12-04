@@ -10,6 +10,8 @@ import type { CrudEventsConfig, CrudIndexerConfig } from '@open-mercato/shared/l
 import { ConfigurationModel } from '../data/entities'
 
 export const MODEL_RESOURCE_KIND = 'product_configurator.model'
+/** `makeCrudRoute` passes the canonical tag to mutation guards, and record locks match it literally, so custom model routes must pass the same spelling. */
+export const MODEL_GUARD_RESOURCE_KIND = 'product.configurator.model'
 export const MODEL_ENTITY_TYPE = 'product_configurator:configuration_model'
 
 export type ModelScope = { tenantId: string; organizationId: string }

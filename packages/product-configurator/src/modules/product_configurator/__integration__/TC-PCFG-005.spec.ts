@@ -10,6 +10,7 @@ import {
   VERSIONS_PATH,
   createModelFixture,
   deleteModelIfExists,
+  readModel,
   uniqueSuffix,
 } from './helpers/fixtures'
 import { createUserWithFeatures, deleteScopedUser, type ScopedUser } from './helpers/users'
@@ -31,7 +32,7 @@ test.describe('TC-PCFG-005: each feature gates its routes', () => {
         priceKindId: randomUUID(),
         selectedOrgId: homeOrganizationId,
       })
-      viewer = await createUserWithFeatures(request, superadminToken, 'viewer', ['product_configurator.models.view'])
+      viewer = await createUserWithFeatures(request, superadminToken, 'viewer', ['product_configurator.models.view', 'catalog.products.view'])
       manager = await createUserWithFeatures(request, superadminToken, 'manager', [
         'product_configurator.models.view',
         'product_configurator.models.manage',
@@ -48,6 +49,7 @@ test.describe('TC-PCFG-005: each feature gates its routes', () => {
         { name: 'validate model', method: 'POST', path: VALIDATE_PATH, data: { id: modelId }, feature: 'manage' },
         { name: 'publish model', method: 'POST', path: PUBLISH_PATH, data: { id: modelId }, feature: 'manage' },
         { name: 'catalog items', method: 'GET', path: `${CATALOG_ITEMS_PATH}?skus=ANY`, feature: 'manage' },
+        { name: 'delete model', method: 'DELETE', path: `${MODELS_PATH}?id=${modelId}`, feature: 'manage' },
       ] as const
 
       for (const call of calls) {
@@ -61,6 +63,9 @@ test.describe('TC-PCFG-005: each feature gates its routes', () => {
           expect(asViewer.status(), `${call.name} needs models.manage`).toBe(403)
         }
       }
+
+      const stillThere = await readModel(request, superadminToken, modelId)
+      expect(stillThere.id).toBe(modelId)
 
       const validateAsManager = await apiRequest(request, 'POST', VALIDATE_PATH, { token: manager.token, data: { id: modelId } })
       expect(validateAsManager.status()).toBe(200)

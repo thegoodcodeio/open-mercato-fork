@@ -4,7 +4,7 @@ import type { CommandBus } from '@open-mercato/shared/lib/commands'
 import { runRouteMutationGuards } from '@open-mercato/shared/lib/crud/route-mutation-guard'
 import type { OpenApiRouteDoc } from '@open-mercato/shared/lib/openapi'
 import { modelIdSchema, type ModelIdInput } from '../../../data/validators'
-import { MODEL_RESOURCE_KIND } from '../../../commands/shared'
+import { MODEL_GUARD_RESOURCE_KIND } from '../../../commands/shared'
 import type { ModelPublishResult } from '../../../commands/models'
 import { readJsonObject, resolveRouteContext, routeErrorResponse } from '../../helpers'
 import { errorResponseSchema, productConfiguratorTag, validationReportSchema } from '../../openapi'
@@ -22,7 +22,7 @@ export async function POST(req: Request): Promise<Response> {
       container: context.ctx.container,
       req,
       auth: { userId: context.userId, tenantId: context.scope.tenantId, organizationId: context.scope.organizationId },
-      input: { resourceKind: MODEL_RESOURCE_KIND, resourceId: input.id, operation: 'custom', mutationPayload: { ...input } },
+      input: { resourceKind: MODEL_GUARD_RESOURCE_KIND, resourceId: input.id, operation: 'custom', mutationPayload: { ...input } },
     })
     if (!guard.ok) return guard.response
     const commandInput = guard.modifiedPayload ? modelIdSchema.parse(guard.modifiedPayload) : input
