@@ -1,6 +1,7 @@
 import type { Condition, Feature, SelectionValue } from '../../data/validators'
 import type { DefinitionIndex } from '../evaluator/context'
 import { ConfiguratorEvaluationError } from '../evaluator/errors'
+import { canonicalDecimal, parseDecimal } from '../money'
 import { optionDomain, settle, valueIssue } from '../evaluator/structure'
 import { sortByOrder, toFiniteNumber, type Selections } from '../values'
 import { formulaFeatureReads } from './formulas'
@@ -9,20 +10,28 @@ import type { ValidationIssue } from './types'
 const compareCodePoints = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0)
 
 export const FIXED_POINT_MAX_RUNS = 512
+const NUMBER_INTERIOR_SAMPLES = 16
 
 /**
  * Runs the evaluator's own settle step over the selections that can influence settling, so the check
  * agrees with runtime by construction (pass limit, rule order, visibility resets, `calculated` reads).
  * Only features read by `force` rules or `visibleWhen`, and the features those write, are varied.
- * When their combinations fit in FIXED_POINT_MAX_RUNS the search is exhaustive; otherwise it covers
- * the defaults, every single-feature change and a few mixed combinations.
+ * A number feature with `min`, `max` and `step` contributes every value on its step grid. When the
+ * combinations fit in FIXED_POINT_MAX_RUNS the search is exhaustive; otherwise numbers fall back to their
+ * defaults, bounds, `compare` thresholds and evenly spaced interior values, and the runs cover the
+ * defaults, every single-feature change and a few mixed combinations. A number without all three is
+ * never exhaustive.
  */
 export function checkFixedPoint(index: DefinitionIndex): ValidationIssue[] {
   const features = sortByOrder(index.definition.features)
   const relevant = settleRelevantFeatures(index)
   if (relevant.length === 0) return []
 
-  const domains = relevant.map((feature) => ({ key: feature.key, values: candidateValues(index, feature) }))
+  const gridDomains = relevant.map((feature) => ({ key: feature.key, values: candidateValues(index, feature, 'grid') }))
+  const domains =
+    combinationCount(gridDomains) <= FIXED_POINT_MAX_RUNS
+      ? gridDomains
+      : relevant.map((feature) => ({ key: feature.key, values: candidateValues(index, feature, 'sampled') }))
   const defaults: Selections = {}
   for (const feature of features) defaults[feature.key] = feature.default
 
@@ -98,11 +107,16 @@ function settleRelevantFeatures(index: DefinitionIndex): Feature[] {
   return index.definition.features.filter((feature) => keys.has(feature.key))
 }
 
-function candidateValues(index: DefinitionIndex, feature: Feature): SelectionValue[] {
+function candidateValues(index: DefinitionIndex, feature: Feature, mode: 'grid' | 'sampled'): SelectionValue[] {
   if (feature.type === 'boolean') return [false, true]
   if (feature.type !== 'number') {
     const domain = optionDomain(index, feature)
     return domain.length > 0 ? domain : [feature.default]
+  }
+  const grid = stepGrid(feature)
+  const isValid = (value: number) => valueIssue(index, feature, value) === null
+  if (mode === 'grid' && grid && grid.count <= BigInt(FIXED_POINT_MAX_RUNS)) {
+    return Array.from({ length: Number(grid.count) }, (_, position) => grid.valueAt(BigInt(position))).filter(isValid)
   }
   const step = feature.step ?? 1
   const candidates = new Set<number>([feature.default].filter((value): value is number => typeof value === 'number'))
@@ -113,7 +127,27 @@ function candidateValues(index: DefinitionIndex, feature: Feature): SelectionVal
     candidates.add(threshold - step)
     candidates.add(threshold + step)
   }
-  return [...candidates].filter((value) => valueIssue(index, feature, value) === null)
+  for (let sample = 1; sample < NUMBER_INTERIOR_SAMPLES; sample += 1) {
+    if (grid) {
+      candidates.add(grid.valueAt((BigInt(sample) * (grid.count - 1n)) / BigInt(NUMBER_INTERIOR_SAMPLES)))
+    } else if (feature.min !== undefined && feature.max !== undefined) {
+      candidates.add(feature.min + ((feature.max - feature.min) * sample) / NUMBER_INTERIOR_SAMPLES)
+    }
+  }
+  return [...candidates].filter(isValid)
+}
+
+/** Exact decimal arithmetic, so the grid matches the evaluator's own step check (`isOnStep`). */
+function stepGrid(feature: Feature): { count: bigint; valueAt: (position: bigint) => number } | null {
+  const { min, max, step } = feature
+  if (min === undefined || max === undefined || step === undefined || step <= 0 || max < min) return null
+  const parsed = [min, max, step].map((value) => parseDecimal(value))
+  const scale = Math.max(...parsed.map((part) => part.scale))
+  const [scaledMin, scaledMax, scaledStep] = parsed.map((part) => part.coefficient * 10n ** BigInt(scale - part.scale))
+  return {
+    count: (scaledMax - scaledMin) / scaledStep + 1n,
+    valueAt: (position) => Number(canonicalDecimal(scaledMin + position * scaledStep, scale)),
+  }
 }
 
 function numericThresholds(index: DefinitionIndex, featureKey: string): number[] {
@@ -137,9 +171,12 @@ function numericThresholds(index: DefinitionIndex, featureKey: string): number[]
 
 type Domain = { key: string; values: SelectionValue[] }
 
+function combinationCount(domains: Domain[]): number {
+  return domains.reduce((product, domain) => product * Math.max(domain.values.length, 1), 1)
+}
+
 function combinations(domains: Domain[]): Selections[] {
-  const total = domains.reduce((product, domain) => product * Math.max(domain.values.length, 1), 1)
-  if (total <= FIXED_POINT_MAX_RUNS) return cartesian(domains)
+  if (combinationCount(domains) <= FIXED_POINT_MAX_RUNS) return cartesian(domains)
 
   const runs: Selections[] = [{}]
   for (const domain of domains) {
