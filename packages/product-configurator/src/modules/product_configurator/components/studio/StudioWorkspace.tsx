@@ -94,6 +94,24 @@ export function StudioWorkspace({ initialDetail, reload }: StudioWorkspaceProps)
     (update, referenceChange) => dispatch({ type: 'edit', update, referenceChange }),
     [],
   )
+  const dirtyTabsRef = React.useRef(dirtyTabs)
+  dirtyTabsRef.current = dirtyTabs
+  const onReplace = React.useCallback<StudioTabProps['onReplace']>(
+    async (definition) => {
+      if (dirtyTabsRef.current.size > 0) {
+        const confirmed = await confirm({
+          title: t('product_configurator.studio.json.replaceTitle', 'Apply the JSON and close the open editors?'),
+          text: t('product_configurator.studio.json.replaceText', 'Unsaved edits in open row editors, the title and the fixed specification are lost.'),
+          confirmText: t('product_configurator.studio.json.replaceConfirm', 'Apply and close editors'),
+          variant: 'destructive',
+        })
+        if (!confirmed) return false
+      }
+      dispatch({ type: 'replace', definition })
+      return true
+    },
+    [confirm, t],
+  )
   const onModelSaved = React.useCallback<StudioTabProps['onModelSaved']>(
     (patch) => dispatch({ type: 'titleSaved', title: patch.title, updatedAt: patch.updatedAt }),
     [],
@@ -215,7 +233,7 @@ export function StudioWorkspace({ initialDetail, reload }: StudioWorkspaceProps)
                 source={state.savedRaw}
                 currencyCode={state.model.currencyCode}
                 readOnly={readOnly}
-                onApply={(definition) => dispatch({ type: 'replace', definition })}
+                onApply={onReplace}
                 onPendingChange={onPendingJsonChange}
               />
             </StudioTabPanel>
@@ -227,6 +245,7 @@ export function StudioWorkspace({ initialDetail, reload }: StudioWorkspaceProps)
                   definition={draft}
                   savedDefinition={state.savedDefinition}
                   onChange={onChange}
+                  onReplace={onReplace}
                   referenceChanges={state.referenceChanges}
                   readOnly={readOnly}
                   issues={issuesByTab[id] ?? []}

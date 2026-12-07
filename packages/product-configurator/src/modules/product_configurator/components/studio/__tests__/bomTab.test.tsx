@@ -15,6 +15,9 @@ Object.assign(globalThis, { TextEncoder })
 
 const apiCallMock = jest.fn()
 
+let mockCanViewCatalog = true
+jest.mock('../useCanViewCatalog', () => ({ useCanViewCatalog: () => mockCanViewCatalog }))
+
 jest.mock('@open-mercato/ui/backend/utils/apiCall', () => ({
   apiCall: (url: string) => apiCallMock(url),
 }))
@@ -128,6 +131,7 @@ function renderTab(overrides: Partial<StudioTabProps> = {}) {
 
 describe('BomTab', () => {
   beforeEach(() => {
+    mockCanViewCatalog = true
     renameReferenceMock.mockClear()
     apiCallMock.mockReset()
     apiCallMock.mockImplementation(async (url: string) => catalogResponse(url))
@@ -299,6 +303,30 @@ describe('BomTab', () => {
       fireEvent.click(within(editor).getByRole('button', { name: 'Save line' }))
     })
     expect(current().bom.find((line) => line.id === 'pipe')?.quantity).toEqual({ formulaKey: 'run_length' })
+  })
+
+  it('reads no catalog items and offers no new line without catalog.products.view', async () => {
+    mockCanViewCatalog = false
+    renderTab()
+    expect(screen.getByText('Adding a line needs the catalog.products.view feature.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add line' }).hasAttribute('disabled')).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(apiCallMock).not.toHaveBeenCalled()
+  })
+
+  it('saves an existing line with its saved unit without catalog.products.view', async () => {
+    mockCanViewCatalog = false
+    const { current } = renderTab({ selectedKey: 'base' })
+    const editor = screen.getByTestId('bom-line-editor')
+    const saved = current().bom.find((line) => line.id === 'base')
+    fireEvent.change(within(editor).getByLabelText('Quantity per configured product'), { target: { value: '3' } })
+    const save = within(editor).getByRole('button', { name: 'Save line' })
+    await waitFor(() => expect(save.hasAttribute('disabled')).toBe(false))
+    await act(async () => {
+      fireEvent.click(save)
+    })
+    expect(current().bom.find((line) => line.id === 'base')).toMatchObject({ quantity: 3, uom: saved?.uom })
+    expect(apiCallMock).not.toHaveBeenCalled()
   })
 
   it('keeps every control disabled while the studio is read-only', async () => {

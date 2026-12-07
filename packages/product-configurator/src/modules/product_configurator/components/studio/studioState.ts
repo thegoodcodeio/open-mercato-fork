@@ -102,7 +102,15 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
       return { ...state, draft: next, draftJson: serialize(next), published: null, referenceChanges }
     }
     case 'replace':
-      return { ...state, draft: action.definition, draftJson: serialize(action.definition), published: null }
+      return {
+        ...state,
+        draft: action.definition,
+        draftJson: serialize(action.definition),
+        published: null,
+        epoch: state.epoch + 1,
+        referenceChanges: [],
+        selectedKeys: {},
+      }
     case 'saved': {
       const savedJson = serialize(action.definition)
       return {

@@ -22,6 +22,9 @@ const apiCallOrThrowMock = jest.fn()
 const confirmMock = jest.fn(async () => true)
 const flashMock = jest.fn()
 
+let mockCanViewCatalog = true
+jest.mock('../useCanViewCatalog', () => ({ useCanViewCatalog: () => mockCanViewCatalog }))
+
 jest.mock('@open-mercato/ui/backend/utils/apiCall', () => ({
   apiCall: (url: string, init?: RequestInit) => apiCallMock(url, init),
   apiCallOrThrow: (url: string, init?: RequestInit) => {

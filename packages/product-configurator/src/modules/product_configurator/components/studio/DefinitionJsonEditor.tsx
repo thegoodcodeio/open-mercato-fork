@@ -80,7 +80,8 @@ type DefinitionJsonEditorProps = {
   source: unknown
   currencyCode: string
   readOnly: boolean
-  onApply: (definition: StudioDefinition) => void
+  /** Resolves `false` when the definition was not applied (the author cancelled), so the typed text stays. */
+  onApply: (definition: StudioDefinition) => boolean | Promise<boolean>
   /** Reports text typed but not applied yet (`null` when there is none), so the studio guards and copies it. */
   onPendingChange?: (text: string | null) => void
 }
@@ -106,15 +107,15 @@ export function DefinitionJsonEditor({ source, currencyCode, readOnly, onApply, 
 
   React.useEffect(() => () => onPendingChange?.(null), [onPendingChange])
 
-  const apply = () => {
+  const apply = async () => {
     const result = parseDefinitionJson(text, currencyCode)
     if (!result.ok) {
       setProblems(result.problems)
       return
     }
     setProblems([])
+    if (!(await onApply(result.definition))) return
     setTouched(false)
-    onApply(result.definition)
   }
 
   const reset = () => {

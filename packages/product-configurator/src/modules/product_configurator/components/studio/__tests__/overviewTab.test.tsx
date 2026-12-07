@@ -13,6 +13,7 @@ Object.assign(globalThis, { TextEncoder })
 type CapturedField = { id: string; type: string; component?: (props: Record<string, unknown>) => React.ReactNode }
 type CapturedFormProps = {
   trackDirtyWhenEmbedded?: boolean
+  readOnly?: boolean
   embedded?: boolean
   fields: CapturedField[]
   onSubmit: (values: Record<string, string>) => Promise<void>
@@ -38,11 +39,38 @@ jest.mock('@open-mercato/ui/backend/utils/apiCall', () => ({
   apiCallOrThrow: (...args: unknown[]) => apiCallOrThrowMock(...args),
 }))
 
-jest.mock('../useCatalogLabels', () => ({ useCatalogLabels: () => ({ product: null, priceKind: null }) }))
+let mockOrganizationRequired = false
+jest.mock('../useCatalogLabels', () => ({
+  useCatalogLabels: () => ({ product: null, priceKind: null, organizationRequired: mockOrganizationRequired }),
+}))
 
 import { OverviewTab } from '../tabs/OverviewTab'
 
 describe('OverviewTab', () => {
+  it('keeps the title form read-only while all organizations are selected', () => {
+    mockOrganizationRequired = true
+    const definition = build()
+    render(
+      <OverviewTab
+        model={{ id: 'model-1', title: 'Pump', modelKey: 'pump', productId: 'product-1', currencyCode: 'EUR', latestVersion: null, hasUnpublishedChanges: false }}
+        definition={definition}
+        savedDefinition={definition}
+        onChange={jest.fn()}
+        onReplace={jest.fn()}
+        readOnly={false}
+        issues={[]}
+        selectedKey={null}
+        onSelectKey={jest.fn()}
+        onNavigate={jest.fn()}
+        lockToken={null}
+        onModelSaved={jest.fn()}
+        onConflict={jest.fn()}
+      />,
+    )
+    expect(formProps?.readOnly).toBe(true)
+    mockOrganizationRequired = false
+  })
+
   it('reports an unsaved title edit to the studio and clears it after save and on unmount', () => {
     const definition = build()
     const onDirtyChange = jest.fn()

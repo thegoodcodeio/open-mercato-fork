@@ -119,6 +119,21 @@ describe('studioReducer', () => {
     expect(state.published?.version).toBe(3)
   })
 
+  it('replace closes row editors, drops pending reference rewrites and bumps the epoch', () => {
+    const initial = createStudioState(detail())
+    const selected = studioReducer(initial, { type: 'selectKey', tab: 'features', key: 'pressure' })
+    const renamed = studioReducer(selected, {
+      type: 'edit',
+      update: (definition) => definition,
+      referenceChange: (definition) => ({ ...definition, formulas: [] }),
+    })
+    const replaced = studioReducer(renamed, { type: 'replace', definition: { ...build(), fixedSpecification: [] } })
+    expect(replaced.selectedKeys).toEqual({})
+    expect(replaced.referenceChanges).toEqual([])
+    expect(replaced.epoch).toBe(renamed.epoch + 1)
+    expect(isDraftDirty(replaced)).toBe(true)
+  })
+
   it('opens a draft that does not parse in repair mode and lets a replaced draft be saved', () => {
     const state = createStudioState(detail({ draftDefinition: { schemaVersion: 1, features: 'broken' } }))
     expect(state.draft).toBeNull()

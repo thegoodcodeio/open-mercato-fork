@@ -216,14 +216,21 @@ describe('FeaturesTab', () => {
     expect(within(editor).getByLabelText('Name')).toBe(document.activeElement)
   })
 
-  it('offers a unit for number features only and keeps the unit a choice feature already has', () => {
+  it('edits the unit of a choice feature', () => {
     const definition = build((input) => {
       input.features[0] = { ...input.features[0], unit: 'kW' }
     })
     const { current } = renderTab({ definition, selectedKey: 'motor' })
     const editor = screen.getByTestId('feature-editor')
-    expect(within(editor).queryByLabelText('Unit')).toBeNull()
+    const unit = within(editor).getByLabelText('Unit')
+    expect((unit as HTMLInputElement).value).toBe('kW')
+    fireEvent.change(unit, { target: { value: 'kVA' } })
     fireEvent.click(within(editor).getByRole('button', { name: 'Save feature' }))
-    expect(savedFeature(current, 'motor')?.unit).toBe('kW')
+    expect(savedFeature(current, 'motor')?.unit).toBe('kVA')
+  })
+
+  it('offers no unit for a boolean feature', () => {
+    renderTab({ selectedKey: 'cover' })
+    expect(within(screen.getByTestId('feature-editor')).queryByLabelText('Unit')).toBeNull()
   })
 })
