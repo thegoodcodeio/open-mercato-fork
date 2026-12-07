@@ -4,6 +4,7 @@ import * as React from 'react'
 import { z } from 'zod'
 import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
 import { CATALOG_ITEMS_MAX_SKUS } from '../../../../data/validators'
+import { useCanViewCatalog } from '../../useCanViewCatalog'
 
 export const CATALOG_ITEMS_API = '/api/product_configurator/catalog-items'
 
@@ -60,15 +61,19 @@ export type CatalogLookup = {
   pending: boolean
 }
 
-/** Catalog titles and base units for `skus`, re-read when the set of SKUs changes. */
+/**
+ * Catalog titles and base units for `skus`, re-read when the set of SKUs changes. Without `catalog.products.view`
+ * nothing is read (the route would answer 403) and every SKU is `failed`, as an unreadable catalog always was.
+ */
 export function useCatalogItems(skus: readonly string[], cache: CatalogCache): CatalogLookup {
+  const canViewCatalog = useCanViewCatalog()
   const setKey = Array.from(new Set(skus))
     .sort((left, right) => left.localeCompare(right))
     .join('\n')
   const [lookup, setLookup] = React.useState<CatalogLookup & { key: string }>({ entries: new Map(), pending: false, key: '' })
 
   React.useEffect(() => {
-    if (!setKey) {
+    if (!setKey || !canViewCatalog) {
       setLookup({ entries: new Map(), pending: false, key: '' })
       return
     }
@@ -80,8 +85,13 @@ export function useCatalogItems(skus: readonly string[], cache: CatalogCache): C
     return () => {
       cancelled = true
     }
-  }, [cache, setKey])
+  }, [cache, canViewCatalog, setKey])
 
+  const unreadable = React.useMemo(
+    () => new Map<string, CatalogEntry>(setKey ? setKey.split('\n').map((sku) => [sku, FAILED] as const) : []),
+    [setKey],
+  )
+  if (!canViewCatalog) return { entries: unreadable, pending: false }
   return { entries: lookup.entries, pending: lookup.pending || lookup.key !== setKey }
 }
 

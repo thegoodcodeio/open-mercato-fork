@@ -25,6 +25,9 @@ const confirmMock = jest.fn(async (_options?: { title?: string }) => true)
 const flashMock = jest.fn()
 const writeTextMock = jest.fn(async (_text: string) => undefined)
 
+let mockCanViewCatalog = true
+jest.mock('../useCanViewCatalog', () => ({ useCanViewCatalog: () => mockCanViewCatalog }))
+
 jest.mock('@open-mercato/ui/backend/utils/apiCall', () => ({
   apiCall: (url: string, init?: RequestInit) => apiCallMock(url, init),
   apiCallOrThrow: (url: string, init?: RequestInit) => {
@@ -131,11 +134,15 @@ async function openJsonEditor(): Promise<HTMLTextAreaElement> {
   return textarea
 }
 
-async function applyJsonEdit() {
+/** Apply replaces the whole draft and remounts the tabs, so the editor is found again afterwards. */
+async function applyJsonEdit(): Promise<HTMLTextAreaElement> {
   const textarea = await openJsonEditor()
   fireEvent.change(textarea, { target: { value: JSON.stringify({ ...build(), fixedSpecification: [] }) } })
   fireEvent.click(button('Apply to draft'))
-  return textarea
+  await waitFor(() => expect(textarea.isConnected).toBe(false))
+  const remounted = await screen.findByLabelText('Definition (JSON)')
+  if (!(remounted instanceof HTMLTextAreaElement)) throw new Error('JSON editor is not a textarea')
+  return remounted
 }
 
 beforeEach(() => {
@@ -210,14 +217,34 @@ describe('StudioWorkspace', () => {
     fireEvent.click(button('Reset text'))
     expect(leaveIsBlocked()).toBe(false)
 
-    await applyJsonEdit()
-    fireEvent.change(textarea, { target: { value: '{ "more": ' } })
+    const applied = await applyJsonEdit()
+    fireEvent.change(applied, { target: { value: '{ "more": ' } })
     confirmMock.mockImplementation(async () => false)
     fireEvent.click(button('Save draft'))
     await waitFor(() =>
       expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Save without the text in Advanced (JSON)?' })),
     )
     expect(calls).toHaveLength(0)
+  })
+
+  it('asks before JSON replaces the draft while an editor holds edits, and keeps the text when cancelled', async () => {
+    await renderStudio()
+    fireEvent.click(button('edit title'))
+    const textarea = await openJsonEditor()
+    const next = JSON.stringify({ ...build(), fixedSpecification: [] })
+    fireEvent.change(textarea, { target: { value: next } })
+    confirmMock.mockImplementation(async () => false)
+    fireEvent.click(button('Apply to draft'))
+    await waitFor(() =>
+      expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Apply the JSON and close the open editors?' })),
+    )
+    expect(textarea.value).toBe(next)
+    expect(screen.getByTestId('studio-json-pending')).toBeTruthy()
+    expect(button('Save draft').hasAttribute('disabled')).toBe(true)
+
+    confirmMock.mockImplementation(async () => true)
+    fireEvent.click(button('Apply to draft'))
+    await waitFor(() => expect(button('Save draft').hasAttribute('disabled')).toBe(false))
   })
 
   it('copies the text that is not applied instead of the draft', async () => {

@@ -173,7 +173,7 @@ export function useStudioActions({ state, dispatch, reload, confirm, t, pendingJ
   }, [confirm, pendingJsonRef, runSave, t])
 
   const validate = React.useCallback(async () => {
-    if (isDraftDirty(stateRef.current)) return
+    if (isDraftDirty(stateRef.current) || localDirtyRef.current) return
     setBusy('validate')
     try {
       const call = await apiCallOrThrow(VALIDATE_API, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ id: modelId }) })
@@ -225,7 +225,7 @@ export function useStudioActions({ state, dispatch, reload, confirm, t, pendingJ
 
   const publish = React.useCallback(async () => {
     const current = stateRef.current
-    if (isDraftDirty(current)) return
+    if (isDraftDirty(current) || localDirtyRef.current) return
     const lockToken = current.lockToken
     lastRunRef.current = () => runPublish(lockToken)
     await runPublish(lockToken)

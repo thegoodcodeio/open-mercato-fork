@@ -92,7 +92,7 @@ export function FeatureEditor({ feature, nextOrder, definition, otherKeys, issue
   }
 
   const changeType = (type: FeatureType) => {
-    const unit = type === 'number' ? values.unit : type === feature?.type ? (feature.unit ?? '') : ''
+    const unit = type === 'number' || type === 'choice' ? values.unit : type === feature?.type ? (feature.unit ?? '') : ''
     set({ type, defaultValue: type === 'boolean' ? 'false' : '', unit })
   }
 
@@ -212,6 +212,7 @@ export function FeatureEditor({ feature, nextOrder, definition, otherKeys, issue
             <p className="text-xs text-muted-foreground">
               {t('product_configurator.studio.features.lookupHint', 'A permitted lookup limits the options by another feature and gives the allowed values. Options listed here give their labels.')}
             </p>
+            {values.type === 'choice' ? <div className="grid gap-3 sm:grid-cols-4">{unitField}</div> : null}
           </div>
         ) : null}
         {values.type === 'number' ? (

@@ -10,6 +10,8 @@ import { createCrudFormError } from '@open-mercato/ui/backend/utils/serverErrors
 import { Input } from '@open-mercato/ui/primitives/input'
 import { MODELS_API, parseSaveResponse } from '../studioApi'
 import { useCatalogLabels } from '../useCatalogLabels'
+import { FixedSpecificationEditor } from './FixedSpecificationEditor'
+import { PriceDisclaimerEditor } from './PriceDisclaimerEditor'
 import type { StudioTabProps } from './types'
 
 type OverviewValues = {
@@ -48,12 +50,22 @@ function TitleInput({ id, value, error, disabled, setValue, savedTitle, onDirtyC
   )
 }
 
-/** Only the title is editable; key, currency, product and price kind are fixed when the model is created. */
-export function OverviewTab({ model, definition, readOnly, lockToken, onModelSaved, onConflict, onDirtyChange }: StudioTabProps) {
+/**
+ * The title is saved on its own; the fixed specification goes to the draft. Key, currency, product and price kind
+ * are fixed when the model is created.
+ */
+export function OverviewTab({ model, definition, readOnly, lockToken, onChange, onModelSaved, onConflict, onDirtyChange }: StudioTabProps) {
   const t = useT()
   const priceKindId = definition.commercial.priceKindId
   const labels = useCatalogLabels(model.productId, priceKindId)
+  const unknown = t('product_configurator.studio.header.unknown', 'Unknown')
 
+  const [titleDirty, setTitleDirty] = React.useState(false)
+  const [specificationDirty, setSpecificationDirty] = React.useState(false)
+  const [disclaimerDirty, setDisclaimerDirty] = React.useState(false)
+  React.useEffect(() => {
+    onDirtyChange?.(titleDirty || specificationDirty || disclaimerDirty)
+  }, [disclaimerDirty, onDirtyChange, specificationDirty, titleDirty])
   React.useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
 
   const fields = React.useMemo<CrudField[]>(
@@ -63,14 +75,14 @@ export function OverviewTab({ model, definition, readOnly, lockToken, onModelSav
         type: 'custom',
         label: t('product_configurator.studio.overview.title', 'Title'),
         required: true,
-        component: (props) => <TitleInput {...props} savedTitle={model.title} onDirtyChange={onDirtyChange} />,
+        component: (props) => <TitleInput {...props} savedTitle={model.title} onDirtyChange={setTitleDirty} />,
       },
       { id: 'modelKey', type: 'text', label: t('product_configurator.studio.overview.modelKey', 'Key'), disabled: true, layout: 'half' },
       { id: 'currencyCode', type: 'text', label: t('product_configurator.studio.overview.currency', 'Currency'), disabled: true, layout: 'half' },
       { id: 'product', type: 'text', label: t('product_configurator.studio.overview.product', 'Catalog product'), disabled: true, layout: 'half' },
       { id: 'priceKind', type: 'text', label: t('product_configurator.studio.overview.priceKind', 'Price kind'), disabled: true, layout: 'half' },
     ],
-    [model.title, onDirtyChange, t],
+    [model.title, t],
   )
 
   const initialValues = React.useMemo<OverviewValues>(
@@ -79,10 +91,10 @@ export function OverviewTab({ model, definition, readOnly, lockToken, onModelSav
       title: model.title,
       modelKey: model.modelKey,
       currencyCode: model.currencyCode,
-      product: labels.product ?? model.productId,
-      priceKind: labels.priceKind ?? priceKindId,
+      product: labels.product ?? unknown,
+      priceKind: labels.priceKind ?? unknown,
     }),
-    [labels.priceKind, labels.product, model.currencyCode, model.id, model.modelKey, model.productId, model.title, priceKindId],
+    [labels.priceKind, labels.product, model.currencyCode, model.id, model.modelKey, model.title, unknown],
   )
 
   const handleSubmit = async (values: OverviewValues) => {
@@ -111,15 +123,35 @@ export function OverviewTab({ model, definition, readOnly, lockToken, onModelSav
   }
 
   return (
-    <CrudForm<OverviewValues>
-      embedded
-      formId={`product_configurator-model-overview-${model.id}`}
-      fields={fields}
-      initialValues={initialValues}
-      optimisticLockUpdatedAt={lockToken}
-      readOnly={readOnly}
-      submitLabel={t('product_configurator.studio.overview.submit', 'Save title')}
-      onSubmit={handleSubmit}
-    />
+    <div className="space-y-6">
+      <CrudForm<OverviewValues>
+        embedded
+        formId={`product_configurator-model-overview-${model.id}`}
+        fields={fields}
+        initialValues={initialValues}
+        optimisticLockUpdatedAt={lockToken}
+        readOnly={readOnly || labels.organizationRequired}
+        submitLabel={t('product_configurator.studio.overview.submit', 'Save title')}
+        onSubmit={handleSubmit}
+      />
+      <PriceDisclaimerEditor
+        value={definition.commercial.priceDisclaimer}
+        disabled={readOnly}
+        onSave={(priceDisclaimer) =>
+          onChange((current) => {
+            const commercial = { ...current.commercial, priceDisclaimer }
+            if (priceDisclaimer === undefined) delete commercial.priceDisclaimer
+            return { ...current, commercial }
+          })
+        }
+        onDirtyChange={setDisclaimerDirty}
+      />
+      <FixedSpecificationEditor
+        rows={definition.fixedSpecification}
+        disabled={readOnly}
+        onSave={(fixedSpecification) => onChange((current) => ({ ...current, fixedSpecification }))}
+        onDirtyChange={setSpecificationDirty}
+      />
+    </div>
   )
 }

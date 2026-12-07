@@ -46,6 +46,11 @@ export type StudioTabProps = {
    */
   onChange: (update: DefinitionUpdater, referenceChange?: DefinitionUpdater) => void
   /**
+   * Replaces the whole draft (Advanced JSON). Open row editors are reset, after a confirmation when they hold
+   * unsaved edits; resolves `false` when the author cancels.
+   */
+  onReplace: (definition: StudioDefinition) => Promise<boolean>
+  /**
    * Reference rewrites made since the draft was loaded, oldest first. A tab applies the ones made after its
    * row editor opened to the row it saves, so it does not write back a key that was renamed meanwhile.
    */

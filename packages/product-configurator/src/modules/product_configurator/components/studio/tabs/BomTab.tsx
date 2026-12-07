@@ -16,6 +16,7 @@ import { describeConditions } from '../conditionRowsModel'
 import { featureName, formulaName } from '../names'
 import { problemCountLabel } from '../pluralLabel'
 import { summarizeSkuUnits, useCatalogItems, type CatalogCache, type CatalogEntry } from './bom/bomCatalog'
+import { useCanViewCatalog } from '../useCanViewCatalog'
 import { definitionLineSkus, nextBomOrder, suggestBomId } from './bom/bomForm'
 import { BomLineEditor } from './bom/BomLineEditor'
 import { unitList } from './bom/bomUnitMessages'
@@ -131,6 +132,7 @@ export function BomTab({
   const changesSinceOpen = useReferenceChangesSince(selectedKey, referenceChanges)
   const tableSkus = React.useMemo(() => lines.flatMap((line) => definitionLineSkus(line, definition)), [definition, lines])
   const catalog = useCatalogItems(tableSkus, catalogCache)
+  const canViewCatalog = useCanViewCatalog()
 
   useRevealRowEditor(editorRef, editorOpen, selectedKey)
 
@@ -224,6 +226,11 @@ export function BomTab({
 
   return (
     <div className="space-y-4">
+      {canViewCatalog ? null : (
+        <p className="text-sm text-muted-foreground">
+          {t('product_configurator.studio.bom.catalogViewRequired', 'Adding a line needs the catalog.products.view feature.')}
+        </p>
+      )}
       <div className="overflow-x-auto">
         <DataTable<BomLineDefinition>
           embedded
@@ -231,7 +238,7 @@ export function BomTab({
           columns={columns}
           data={lines}
           actions={
-            <Button type="button" onClick={() => onSelectKey(STUDIO_NEW_ROW_KEY)} disabled={readOnly}>
+            <Button type="button" onClick={() => onSelectKey(STUDIO_NEW_ROW_KEY)} disabled={readOnly || !canViewCatalog}>
               <Plus className="size-4" aria-hidden="true" />
               {t('product_configurator.studio.bom.add', 'Add line')}
             </Button>
