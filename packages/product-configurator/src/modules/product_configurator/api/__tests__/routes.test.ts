@@ -264,15 +264,13 @@ describe('GET /models list filters', () => {
 
   it('scopes to the tenant and only the selected organization, not its child organizations', () => {
     expect(buildModelListFilters(query, ctx(ORG_ID, [ORG_ID, OTHER_ORG_ID]))).toEqual({
-      tenant_id: { $eq: TENANT_ID },
-      organization_id: { $eq: ORG_ID },
+      $and: [{ tenant_id: { $eq: TENANT_ID } }, { organization_id: { $eq: ORG_ID } }],
     })
   })
 
   it('searches title and key with an escaped plain contains match next to the other filters', () => {
     expect(buildModelListFilters({ ...query, id: MODEL_ID, search: '50%_off' }, ctx(ORG_ID))).toEqual({
-      tenant_id: { $eq: TENANT_ID },
-      organization_id: { $eq: ORG_ID },
+      $and: [{ tenant_id: { $eq: TENANT_ID } }, { organization_id: { $eq: ORG_ID } }],
       id: { $eq: MODEL_ID },
       $or: [{ title: { $ilike: '%50\\%\\_off%' } }, { model_key: { $ilike: '%50\\%\\_off%' } }],
     })
@@ -280,16 +278,39 @@ describe('GET /models list filters', () => {
 
   it('keeps every allowed organization when all organizations are selected, and the tenant only when unrestricted', () => {
     expect(buildModelListFilters(query, ctx(null, [ORG_ID, OTHER_ORG_ID]))).toEqual({
-      tenant_id: { $eq: TENANT_ID },
-      organization_id: { $in: [ORG_ID, OTHER_ORG_ID] },
+      $and: [{ tenant_id: { $eq: TENANT_ID } }, { organization_id: { $in: [ORG_ID, OTHER_ORG_ID] } }],
     })
-    expect(buildModelListFilters(query, ctx(null, null))).toEqual({ tenant_id: { $eq: TENANT_ID } })
+    expect(buildModelListFilters(query, ctx(null, null))).toEqual({ $and: [{ tenant_id: { $eq: TENANT_ID } }] })
   })
 
   it('matches nothing without a tenant or with no allowed organization', () => {
-    expect(buildModelListFilters(query, ctx(null, []))).toEqual({ id: { $in: [] } })
+    expect(buildModelListFilters(query, ctx(null, []))).toEqual({ $and: [{ id: { $in: [] } }] })
     const noTenant = { selectedOrganizationId: ORG_ID, organizationIds: [ORG_ID], auth: null } as unknown as Parameters<typeof buildModelListFilters>[1]
-    expect(buildModelListFilters(query, noTenant)).toEqual({ id: { $in: [] } })
+    expect(buildModelListFilters(query, noTenant)).toEqual({ $and: [{ id: { $in: [] } }] })
+  })
+
+  it('keeps the scope when a client sends advanced filters on the scope columns', async () => {
+    const { mergeAdvancedFilters } = await import('@open-mercato/shared/lib/crud/advanced-filter-integration')
+    const { modelListQuerySchema } = await import('../../data/validators')
+    const attack = {
+      ...query,
+      'filter[conditions][0][field]': 'tenant_id',
+      'filter[conditions][0][op]': 'is_not',
+      'filter[conditions][0][value]': TENANT_ID,
+      'filter[conditions][1][field]': 'organization_id',
+      'filter[conditions][1][op]': 'is_not_empty',
+      'filter[conditions][2][field]': 'id',
+      'filter[conditions][2][op]': 'is_not_empty',
+    }
+    const validated = modelListQuerySchema.parse(attack)
+    expect(Object.keys(validated).some((key) => key.startsWith('filter'))).toBe(false)
+
+    const filters = buildModelListFilters(validated, ctx(ORG_ID))
+    expect(filters.$and).toEqual([{ tenant_id: { $eq: TENANT_ID } }, { organization_id: { $eq: ORG_ID } }])
+    expect(mergeAdvancedFilters(filters, attack).$and).toContainEqual(filters)
+    const emptyFilters = buildModelListFilters(validated, ctx(null, []))
+    expect(emptyFilters.$and).toEqual([{ id: { $in: [] } }])
+    expect(mergeAdvancedFilters(emptyFilters, attack).$and).toContainEqual(emptyFilters)
   })
 })
 
