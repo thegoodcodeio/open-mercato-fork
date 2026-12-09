@@ -29,16 +29,16 @@ export function uniqueSuffix(): string {
   return randomUUID().slice(0, 8)
 }
 
-/** A catalog product in the base unit `pc` (seeded by catalog `seedDefaults`), so BOM lines in `pc` match it. */
+/** A catalog product in a base unit seeded by catalog `seedDefaults` (`pc` unless given), so BOM lines in that unit match it. */
 export async function createUnitProductFixture(
   request: APIRequestContext,
   token: string,
-  input: { title: string; sku: string; selectedOrgId?: string },
+  input: { title: string; sku: string; unit?: string; selectedOrgId?: string },
 ): Promise<string> {
   const data = {
     title: input.title,
     sku: input.sku,
-    defaultUnit: 'pc',
+    defaultUnit: input.unit ?? 'pc',
     description: 'Long enough description for SEO checks in QA automation flows. This text keeps the create validation satisfied.',
   }
   const response = input.selectedOrgId
