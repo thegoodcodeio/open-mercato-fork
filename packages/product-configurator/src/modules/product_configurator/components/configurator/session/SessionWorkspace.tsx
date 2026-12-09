@@ -12,7 +12,6 @@ import { FinaliseOutcomePanel, type OutcomeAction } from './FinaliseOutcomePanel
 import { SessionChangedPanel } from './SessionChangedPanel'
 import { SessionHeader } from './SessionHeader'
 import { FINALISE_FEATURE, type PanelOutcome, type SessionDetail } from './sessionApi'
-import type { SessionStatus } from '../evaluationSchema'
 import { useSessionWorkspace } from './useSessionWorkspace'
 
 const TERMINAL_OUTCOMES: ReadonlyArray<PanelOutcome['kind']> = ['quote_converted', 'cannot_add', 'session_not_open', 'added_with_earlier_choices']
@@ -20,13 +19,11 @@ const TERMINAL_OUTCOMES: ReadonlyArray<PanelOutcome['kind']> = ['quote_converted
 /** Terminal outcomes after which nothing is left to discard. */
 const NOTHING_TO_DISCARD: ReadonlyArray<PanelOutcome['kind']> = ['quote_converted', 'added_with_earlier_choices']
 
-/** Statuses a session never leaves; any other `session_not_open` status can still reopen, so the page reloads it. */
-const CLOSED_STATUSES: ReadonlyArray<SessionStatus | null> = ['finalised', 'cancelled']
 
 /**
- * The configurator on an open session: header, live workspace, "Add to quote" and its outcomes. A session that
- * another window added or discarded leaves only the header and the explanation, like a reloaded closed session;
- * one another window is still adding is reloaded, because that add can fail and reopen it.
+ * The configurator on an open session: header, live workspace, "Add to quote" and its outcomes. A session that is
+ * no longer open is reloaded: it may still reopen, and only the reloaded session tells whether it was added,
+ * discarded or ended by a quote conversion (which can also finalise it).
  */
 export function SessionWorkspace({ session, onSessionMoved }: { session: SessionDetail; onSessionMoved: () => void }) {
   const t = useT()
@@ -38,8 +35,7 @@ export function SessionWorkspace({ session, onSessionMoved }: { session: Session
   const shownOutcome: PanelOutcome | null =
     outcome ?? (state.failure?.kind === 'session_not_open' ? { kind: 'session_not_open', status: state.failure.status } : null)
   const terminal = shownOutcome !== null && TERMINAL_OUTCOMES.includes(shownOutcome.kind)
-  const notOpenStatus = shownOutcome?.kind === 'session_not_open' ? shownOutcome.status : undefined
-  const movedElsewhere = notOpenStatus !== undefined && !CLOSED_STATUSES.includes(notOpenStatus)
+  const movedElsewhere = shownOutcome?.kind === 'session_not_open'
   const readOnly = finalising || added || terminal
   const canAdd = (ready: boolean) => ready && !missingEditRights && conflict === null && !readOnly
 
@@ -58,15 +54,6 @@ export function SessionWorkspace({ session, onSessionMoved }: { session: Session
   }, [movedElsewhere, onSessionMoved])
 
   if (movedElsewhere) return <LoadingMessage label={t('product_configurator.configurator.session.loading', 'Loading the configuration...')} />
-
-  if (shownOutcome?.kind === 'session_not_open') {
-    return (
-      <div className="space-y-4" data-testid="configurator-session-closed">
-        <SessionHeader session={session} />
-        <FinaliseOutcomePanel outcome={shownOutcome} definition={definition} priceChange={null} quoteId={session.quoteId} addDisabled onAction={() => undefined} />
-      </div>
-    )
-  }
 
   const renderAction = ({ ready, placement }: WorkspaceActionState) => (
     <Button

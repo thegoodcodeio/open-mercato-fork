@@ -57,10 +57,7 @@ export function describeOutcome(
     case 'session_not_open':
       return {
         status: 'information',
-        text:
-          outcome.status === 'cancelled'
-            ? t('product_configurator.configurator.finalise.discardedElsewhere', 'This configuration was discarded in another window. Nothing was added.')
-            : t('product_configurator.configurator.finalise.notOpen', 'This configuration was already added or discarded in another window.'),
+        text: t('product_configurator.configurator.finalise.notOpen', 'This configuration was already added or discarded in another window.'),
         actions: ['open_quote'],
       }
     case 'in_progress':

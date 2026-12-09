@@ -187,7 +187,7 @@ function FinalisingSession({ session, onReload }: { session: SessionDetail; onRe
         router.push(quoteHref(session.quoteId, next.snapshotId))
         return
       }
-      if (next.kind === 'session_changed') return onReload()
+      if (next.kind === 'session_changed' || next.kind === 'session_not_open') return onReload()
       if (STILL_FINALISING.includes(next.kind)) return setOutcome(next)
       const view = describeOutcome(next, { definition: session.modelVersion.definition, priceChange: null, t })
       flash(view.text, FLASH_KIND[view.status])

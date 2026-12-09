@@ -105,6 +105,14 @@ beforeEach(() => {
 })
 
 describe('SessionConfigurator', () => {
+  it('shows a session cancelled by the quote conversion as converted, not as discarded', async () => {
+    apiCallMock.mockResolvedValue({ ok: true, status: 200, result: sessionBody({ status: 'cancelled', quote: null }) })
+    render(<SessionConfigurator sessionId={SESSION_ID} />)
+    const closed = await screen.findByTestId('configurator-session-closed')
+    expect(within(closed).getByTestId('configurator-finalise-outcome').textContent).toContain('This quote was converted to an order or deleted')
+    expect(closed.textContent).not.toContain('discarded')
+  })
+
   it('says a finalised configuration was added even when its quote was converted later', async () => {
     apiCallMock.mockResolvedValue({ ok: true, status: 200, result: sessionBody({ status: 'finalised', quote: null }) })
     render(<SessionConfigurator sessionId={SESSION_ID} />)
@@ -126,6 +134,21 @@ describe('SessionConfigurator', () => {
     expect(flashMock).toHaveBeenCalledWith('The line could not be added to the quote. Your choices are kept.', 'error')
     expect(sessionReads()).toBe(2)
     expect((await screen.findByTestId('configurator-session-closed')).textContent).toContain('This configuration was discarded')
+  })
+
+  it('reloads a finalising session that a quote conversion cancelled, without a stale flash, and shows it as converted', async () => {
+    apiCallMock.mockResolvedValueOnce({ ok: true, status: 200, result: sessionBody() })
+    render(<SessionConfigurator sessionId={SESSION_ID} />)
+    const finalising = await screen.findByTestId('configurator-session-finalising')
+    apiCallMock.mockResolvedValueOnce({ ok: false, status: 409, result: { code: 'session_not_open', status: 'cancelled' } })
+    apiCallMock.mockResolvedValueOnce({ ok: true, status: 200, result: sessionBody({ status: 'cancelled', quote: null }) })
+    await act(async () => {
+      fireEvent.click(within(finalising).getByRole('button', { name: 'Add to quote' }))
+    })
+    expect(flashMock).not.toHaveBeenCalled()
+    expect(sessionReads()).toBe(2)
+    const closed = await screen.findByTestId('configurator-session-closed')
+    expect(within(closed).getByTestId('configurator-finalise-outcome').textContent).toContain('This quote was converted to an order or deleted')
   })
 
   it('locks editing after a line write with an unknown outcome and recovers it without another line', async () => {

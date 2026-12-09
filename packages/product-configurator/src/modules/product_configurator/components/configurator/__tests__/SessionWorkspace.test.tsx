@@ -262,7 +262,6 @@ describe('SessionWorkspace', () => {
     [{ code: 'model_deleted' }, 'its model was deleted', 'Discard configuration'],
     [{ code: 'finalise_in_progress' }, 'Another configuration is being added', 'Try again'],
     [{ code: 'finalise_busy' }, 'Adding is busy right now', 'Try again'],
-    [{ code: 'session_not_open', status: 'cancelled' }, 'discarded in another window', 'Open the quote'],
   ])('explains finalise %j and offers its way out', async (body, text, action) => {
     await renderReady()
     apiCallMock.mockResolvedValueOnce({ ok: false, status: 409, result: body })
@@ -309,7 +308,9 @@ describe('SessionWorkspace', () => {
     ['finalise', { code: 'session_not_open', status: 'finalising' }],
     ['finalise', { code: 'session_not_open' }],
     ['evaluate', { code: 'session_not_open', status: 'finalising' }],
-  ] as const)('reloads a session another window is still adding instead of showing it closed (%s %j)', async (source, body) => {
+    ['finalise', { code: 'session_not_open', status: 'cancelled' }],
+    ['evaluate', { code: 'session_not_open', status: 'cancelled' }],
+  ] as const)('reloads a session another window is still adding, or one that was cancelled, instead of showing it closed (%s %j)', async (source, body) => {
     await renderReady()
     apiCallMock.mockResolvedValueOnce({ ok: false, status: 409, result: body })
     await act(async () => {
@@ -318,20 +319,6 @@ describe('SessionWorkspace', () => {
     expect(sessionMovedMock).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('configurator-session-closed')).toBeNull()
     expect(screen.queryByTestId('configurator-finalise-outcome')).toBeNull()
-  })
-
-  it('shows a session discarded in another window as closed: no workspace, no price and no Discard', async () => {
-    await renderReady()
-    apiCallMock.mockResolvedValueOnce({ ok: false, status: 409, result: { code: 'session_not_open', status: 'cancelled' } })
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('configurator-option-seal-viton'))
-    })
-    const closed = screen.getByTestId('configurator-session-closed')
-    expect(within(closed).getByTestId('configurator-finalise-outcome').textContent).toContain('This configuration was discarded in another window. Nothing was added.')
-    expect(within(closed).getByText('Open the quote').getAttribute('href')).toBe(`/backend/sales/quotes/${QUOTE_ID}`)
-    expect(screen.queryByRole('button', { name: 'Discard configuration' })).toBeNull()
-    expect(screen.queryByTestId('configurator-net-price')).toBeNull()
-    expect(screen.queryByTestId('configurator-workspace')).toBeNull()
   })
 
   it('offers Try again after a failed line write and keeps the choices', async () => {
@@ -397,11 +384,15 @@ describe('SessionWorkspace', () => {
 
   it('moves focus to an outcome when it appears, not on every render', async () => {
     const detail = session()
-    apiCallMock.mockResolvedValue({ ok: false, status: 409, result: { code: 'session_not_open', status: 'finalised' } })
     const view = render(<SessionWorkspace session={detail} onSessionMoved={sessionMovedMock} />)
+    await waitFor(() => expect(screen.getByTestId('configurator-net-price').textContent).toBe('€1,000.00'))
+    apiCallMock.mockResolvedValueOnce({ ok: false, status: 409, result: { code: 'quote_converted' } })
+    await act(async () => {
+      fireEvent.click(addButton())
+    })
     const panel = await screen.findByTestId('configurator-finalise-outcome')
     expect(document.activeElement).toBe(panel)
-    const link = within(panel).getByText('Open the quote')
+    const link = within(panel).getByText('Go to quotes')
     link.focus()
     view.rerender(<SessionWorkspace session={detail} onSessionMoved={sessionMovedMock} />)
     expect(document.activeElement).toBe(link)
