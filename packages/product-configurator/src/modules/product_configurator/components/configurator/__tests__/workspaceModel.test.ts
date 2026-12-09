@@ -2,7 +2,8 @@ import { TextEncoder } from 'node:util'
 import type { TranslateFn } from '@open-mercato/shared/lib/i18n/context'
 import { build } from '../../../lib/__tests__/fixtures'
 import { failureFromResponse, type WorkspaceEvaluation } from '../evaluationSchema'
-import { checkNumberInput, featureGroups, featureOptions, pruneSelections, workspaceMessages } from '../workspaceModel'
+import { failureText } from '../failureMessages'
+import { checkNumberInput, displayedValue, featureGroups, featureOptions, pruneSelections, workspaceMessages } from '../workspaceModel'
 
 Object.assign(globalThis, { TextEncoder })
 
@@ -39,6 +40,17 @@ describe('workspace model', () => {
       { id: 's1', effect: 'surcharge', when: [], messageTemplate: 'Pipe adds {line.pipe.total}', featureKeys: [], order: 2 },
       { id: 'f1', label: 'Cover for heavy', effect: 'force', when: [], action: { kind: 'set', featureKey: 'cover', value: true }, messageTemplate: '', featureKeys: [], order: 3 },
     ]
+  })
+
+  it('keeps a forced field on its forced value while a change is evaluated or after a failure, and the rep choices elsewhere', () => {
+    const forcedResult = evaluation({
+      selections: { cover: true, motor: 'standard' },
+      forced: [{ featureKey: 'cover', from: false, to: true, ruleId: 'f1' }],
+    })
+    const selections = { cover: false, motor: 'heavy' }
+    expect(displayedValue(definition, { selections, evaluation: forcedResult, settled: false }, 'cover')).toBe(true)
+    expect(displayedValue(definition, { selections, evaluation: forcedResult, settled: false }, 'motor')).toBe('heavy')
+    expect(displayedValue(definition, { selections, evaluation: forcedResult, settled: true }, 'motor')).toBe('standard')
   })
 
   it('groups visible features in order and leaves hidden ones out', () => {
@@ -92,8 +104,13 @@ describe('workspace model', () => {
     ])
   })
 
+  it('words a server error and a lost connection differently', () => {
+    expect(failureText(definition, failureFromResponse(500, null), t)).toBe('The server could not process your last change. It was not applied.')
+    expect(failureText(definition, { kind: 'transient' }, t)).toBe('Could not reach the server. Your last change was not applied.')
+  })
+
   it('maps error responses to workspace failures; only server errors are transient', () => {
-    expect(failureFromResponse(503, null)).toEqual({ kind: 'transient' })
+    expect(failureFromResponse(503, null)).toEqual({ kind: 'transient', cause: 'server' })
     expect(failureFromResponse(422, { code: 'invalid_selection', issues: [{ featureKey: 'length', reason: 'step', value: 2.3 }] })).toEqual({
       kind: 'selection',
       issues: [{ featureKey: 'length', reason: 'step', value: 2.3 }],

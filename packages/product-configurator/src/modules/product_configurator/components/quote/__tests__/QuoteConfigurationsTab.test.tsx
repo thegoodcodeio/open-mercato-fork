@@ -189,7 +189,16 @@ describe('QuoteConfigurationsTab', () => {
     expect(JSON.parse((post?.[1] as { body: string }).body)).toEqual({ quoteId: QUOTE_ID, modelId: 'm2' })
   })
 
-  it('says when no model fits the quote currency, before anything is clicked', async () => {
+  it('says when no model fits the quote currency, and offers the models list only to users who can publish one', async () => {
+    respond({ models: { items: [] } })
+    render(<QuoteConfigurationsTab quoteId={QUOTE_ID} currencyCode="PLN" />)
+    expect((await screen.findByTestId('quote-configure-nothing-fits')).textContent).toContain('No published model uses PLN')
+    expect(screen.queryByText('Open models')).toBeNull()
+    expect(screen.queryByText(/Admins can publish one/)).toBeNull()
+  })
+
+  it('links a user who can manage models to the models list when no model fits the quote currency', async () => {
+    grantedFeatures = [...ALL_FEATURES, 'product_configurator.models.manage']
     respond({ models: { items: [] } })
     render(<QuoteConfigurationsTab quoteId={QUOTE_ID} currencyCode="PLN" />)
     expect((await screen.findByTestId('quote-configure-nothing-fits')).textContent).toContain('No published model uses PLN')

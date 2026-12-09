@@ -21,7 +21,9 @@ export function failureText(definition: ConfigurationDefinition, failure: Worksp
     case 'selection':
       return t('product_configurator.configurator.failure.selection', 'Fix the marked fields to see the price.')
     case 'transient':
-      return t('product_configurator.configurator.failure.transient', 'Could not reach the server. Your last change was not applied.')
+      return failure.cause === 'server'
+        ? t('product_configurator.configurator.failure.server', 'The server could not process your last change. It was not applied.')
+        : t('product_configurator.configurator.failure.transient', 'Could not reach the server. Your last change was not applied.')
     case 'price_missing': {
       const skus = failure.skus.join(', ')
       return failure.channelId

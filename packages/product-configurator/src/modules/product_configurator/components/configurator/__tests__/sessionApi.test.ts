@@ -91,7 +91,7 @@ describe('session API mapping', () => {
       ok: false,
       failure: { kind: 'price_missing', skus: ['A'], channelId: null },
     })
-    expect(evaluateOutcomeFromResponse(503, {}, {})).toEqual({ ok: false, failure: { kind: 'transient' } })
+    expect(evaluateOutcomeFromResponse(503, {}, {})).toEqual({ ok: false, failure: { kind: 'transient', cause: 'server' } })
   })
 
   it.each([

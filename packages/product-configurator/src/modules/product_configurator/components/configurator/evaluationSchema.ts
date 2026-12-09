@@ -85,7 +85,8 @@ export type WorkspaceFailure =
   | { kind: 'selection'; issues: SelectionIssue[] }
   | { kind: 'price_missing'; skus: string[]; channelId: string | null }
   | { kind: 'model_fix'; code: ModelFixCode; params: Record<string, z.infer<typeof issueParamSchema>> }
-  | { kind: 'transient' }
+  /** `server`: the server answered 5xx; otherwise the request did not get an answer. Both can be retried. */
+  | { kind: 'transient'; cause?: 'server' }
   | { kind: 'session_changed'; session: SessionState; rejected: WorkspaceSelections }
   | { kind: 'session_not_open'; status: SessionStatus | null }
   | { kind: 'other'; status: number; code: string | null; message: string | null }
@@ -107,7 +108,7 @@ const sessionConflictBodySchema = z.object({
  * `sent` are the choices of the refused request, kept for a `session_changed` review.
  */
 export function failureFromResponse(status: number, payload: unknown, sent: WorkspaceSelections = {}): WorkspaceFailure {
-  if (status >= 500) return { kind: 'transient' }
+  if (status >= 500) return { kind: 'transient', cause: 'server' }
   const parsed = evaluationErrorBodySchema.safeParse(payload)
   const body = parsed.success ? parsed.data : {}
   if (status === 409) {

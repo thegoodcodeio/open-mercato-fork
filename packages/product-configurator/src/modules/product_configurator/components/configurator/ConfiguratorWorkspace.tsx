@@ -14,7 +14,7 @@ import type { WorkspaceEvaluation, WorkspaceSelections } from './evaluationSchem
 import { FeatureField } from './FeatureField'
 import { failureText, selectionIssueText } from './failureMessages'
 import { useConfiguratorEvaluation, type ConfiguratorEvaluateFn, type ConfiguratorEvaluationState } from './useConfiguratorEvaluation'
-import { featureFieldId, featureGroups, workspaceMessages } from './workspaceModel'
+import { displayedValue, featureFieldId, featureGroups, workspaceMessages } from './workspaceModel'
 
 const HIGHLIGHT_MS = 2000
 
@@ -138,11 +138,8 @@ export function ConfiguratorWorkspaceView({
     if (!change) return null
     return definition.rules.find((rule) => rule.id === change.ruleId)?.label ?? t('product_configurator.configurator.forced.byRule', 'a rule of this model')
   }
-  const displayValue = (featureKey: string) => {
-    const intent = state.selections[featureKey]
-    if ((pending || failure) && intent !== undefined) return intent
-    return evaluation?.selections[featureKey] ?? intent ?? definition.features.find((feature) => feature.key === featureKey)?.default ?? null
-  }
+  const displayValue = (featureKey: string) =>
+    displayedValue(definition, { selections: state.selections, evaluation, settled: !pending && !failure }, featureKey)
   const ready = Boolean(evaluation?.finalisable) && !pending && !failure && invalidFields.size === 0 && !readOnly
   const failureMessage = failure ? failureText(definition, failure, t) : null
   const firstInvalid = readOnly ? null : (definition.features.find((feature) => invalidFields.has(feature.key)) ?? null)

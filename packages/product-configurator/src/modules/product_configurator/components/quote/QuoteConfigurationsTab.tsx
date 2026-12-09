@@ -17,7 +17,7 @@ import { Button } from '@open-mercato/ui/primitives/button'
 import { EmptyState } from '@open-mercato/ui/primitives/empty-state'
 import { StatusBadge } from '@open-mercato/ui/primitives/status-badge'
 import { formatCurrency } from '@open-mercato/ui/utils/format'
-import { MODELS_LIST_HREF } from '../models/modelsApi'
+import { MODELS_LIST_HREF, MODELS_MANAGE_FEATURE } from '../models/modelsApi'
 import {
   CANCEL_API,
   HIGHLIGHT_PARAM,
@@ -95,6 +95,7 @@ export function QuoteConfigurationsTab({ quoteId, currencyCode }: QuoteConfigura
   const { payload: chrome, isReady: chromeReady } = useBackendChrome()
   const canManageSessions = hasFeature(chrome?.grantedFeatures, SESSIONS_MANAGE_FEATURE)
   const canOpenModels = hasFeature(chrome?.grantedFeatures, MODELS_VIEW_FEATURE)
+  const canPublishModels = hasFeature(chrome?.grantedFeatures, MODELS_MANAGE_FEATURE)
   const canConfigure = canManageSessions && canOpenModels
   const { confirm, ConfirmDialogElement } = useConfirmDialog()
   const contextId = `product_configurator.quote-tab:${quoteId}`
@@ -247,7 +248,7 @@ export function QuoteConfigurationsTab({ quoteId, currencyCode }: QuoteConfigura
               size="sm"
               title={t('product_configurator.quoteTab.nothingFits', 'No published model uses {currency}, so nothing can be configured on this quote.', { currency: currencyCode })}
             >
-              {canOpenModels ? (
+              {canPublishModels ? (
                 <p className="text-sm text-muted-foreground">
                   {adminsBefore}
                   <Link href={MODELS_LIST_HREF} className="text-primary underline-offset-4 hover:underline">

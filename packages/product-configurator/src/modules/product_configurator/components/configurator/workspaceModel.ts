@@ -20,6 +20,22 @@ export function featureGroups(definition: ConfigurationDefinition, visibility: R
   return groups
 }
 
+/**
+ * The value a field shows. While a change is evaluated, or after a failed evaluation, the rep's choices are shown,
+ * except for fields a rule forced in the last result: those stay locked on the forced value, because the rep
+ * cannot change them and the price on screen was computed with it.
+ */
+export function displayedValue(
+  definition: ConfigurationDefinition,
+  input: { selections: WorkspaceSelections; evaluation: WorkspaceEvaluation | null; settled: boolean },
+  featureKey: string,
+): SelectionValue | null {
+  const intent = input.selections[featureKey]
+  const forced = input.evaluation?.forced.some((change) => change.featureKey === featureKey) ?? false
+  if (!input.settled && intent !== undefined && !forced) return intent
+  return input.evaluation?.selections[featureKey] ?? intent ?? definition.features.find((feature) => feature.key === featureKey)?.default ?? null
+}
+
 export type FeatureOption = { value: string; label: string; swatch?: string }
 
 /** Authored options, or the values of the permitted lookup the feature takes its options from. */
