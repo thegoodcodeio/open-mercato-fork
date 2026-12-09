@@ -5,6 +5,7 @@ import { publishModel, readModel, saveModel } from './helpers/fixtures'
 import { Cleanup, readSession } from './helpers/sessions'
 import { configuredLines, createConfiguredSession, documentLines, finalise, finaliseOk } from './helpers/finalise'
 import { evaluateStoredSelections, openCopy } from './helpers/copies'
+import { createFrameFixture, finaliseFrame, publishChangedDraft } from './helpers/configuratorUi'
 
 type Feature = { key: string; options?: Array<{ value: string }> }
 
@@ -42,7 +43,8 @@ test.describe('TC-PCFG-053: "Add another identical" across model versions', () =
       const stored = await readJsonSafe<{ selections: Record<string, unknown>; migration: unknown; sourceSnapshotId: string }>(
         await readSession(request, token, `id=${copy.sessionId}`),
       )
-      expect(stored).toMatchObject({ selections: {}, migration: copy.migration, sourceSnapshotId: source.snapshotId })
+      expect(stored).toMatchObject({ migration: copy.migration, sourceSnapshotId: source.snapshotId })
+      expect(stored?.selections).toEqual({})
 
       const evaluated = await evaluateStoredSelections(request, token, copy.sessionId)
       expect(evaluated.evaluation.finalisable).toBe(true)
@@ -63,6 +65,32 @@ test.describe('TC-PCFG-053: "Add another identical" across model versions', () =
       expect(addedBody?.outcome).toBe('added')
       const lines = configuredLines(await documentLines(request, token, 'quote', fixture.quoteId))
       expect(lines.map((line) => line.id).sort()).toEqual([source.quoteLineId, addedBody?.quoteLineId].sort())
+    } finally {
+      await cleanup.run()
+    }
+  })
+  test('a value the source took from a default that the new version removed is reset, listed, and stays a default', async ({ request }) => {
+    test.setTimeout(180_000)
+    const token = await getAuthToken(request, 'admin')
+    const cleanup = new Cleanup()
+    try {
+      const fixture = await createFrameFixture(request, token, cleanup, '053d')
+      const source = await finaliseFrame(request, token, cleanup, fixture, { cover: true })
+      await publishChangedDraft(request, token, fixture.modelId, (definition) => ({
+        ...definition,
+        features: (definition.features as Feature[]).map((feature) =>
+          feature.key === 'cover_color'
+            ? { ...feature, options: (feature.options ?? []).filter((option) => option.value !== 'grey'), default: 'green' }
+            : feature,
+        ),
+      }))
+
+      const copy = await openCopy(request, token, cleanup, { quoteId: fixture.quoteId, fromSnapshotId: source.snapshotId })
+      expect(copy.migration?.reset).toEqual([
+        { featureKey: 'cover_color', label: 'Cover colour', oldValue: 'grey', oldDisplay: 'Grey', reason: 'option_removed' },
+      ])
+      const stored = await readJsonSafe<{ selections: Record<string, unknown> }>(await readSession(request, token, `id=${copy.sessionId}`))
+      expect(stored?.selections).toEqual({ cover: true })
     } finally {
       await cleanup.run()
     }

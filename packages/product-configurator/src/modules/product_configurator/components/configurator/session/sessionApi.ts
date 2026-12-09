@@ -87,7 +87,7 @@ const migrationItemSchema = z.object({
   oldValue: migrationValueSchema,
   oldDisplay: migrationValueSchema,
   oldUnit: z.string().optional(),
-  reason: z.enum(['kept', 'feature_removed', 'option_removed', 'out_of_range', 'type_changed']),
+  reason: z.enum(['kept', 'feature_removed', 'option_removed', 'out_of_range', 'type_changed', 'unit_changed', 'default_changed']),
 })
 
 /** How the choices of a copied configuration were mapped onto the version the copy opened on. */
