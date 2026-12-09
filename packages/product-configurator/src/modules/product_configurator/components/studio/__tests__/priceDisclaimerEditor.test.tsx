@@ -34,6 +34,12 @@ describe('PriceDisclaimerEditor', () => {
     expect(onSave).toHaveBeenCalledWith(undefined)
   })
 
+  it('does not report a saved disclaimer with surrounding spaces as an edit', () => {
+    const { field, onDirtyChange } = renderEditor('  Net prices ex works.  ')
+    expect(field.value).toBe('Net prices ex works.')
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+
   it('resets the text to the draft value', () => {
     const { field, onDirtyChange } = renderEditor('Net prices ex works.')
     fireEvent.change(field, { target: { value: 'Other' } })

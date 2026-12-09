@@ -17,7 +17,7 @@ type PriceDisclaimerEditorProps = {
 /** `commercial.priceDisclaimer`, edited locally and written to the draft on Save. */
 export function PriceDisclaimerEditor({ value, disabled, onSave, onDirtyChange }: PriceDisclaimerEditorProps) {
   const t = useT()
-  const saved = value ?? ''
+  const saved = (value ?? '').trim()
   const [text, setText] = React.useState(saved)
   const dirty = text.trim() !== saved
   const fieldId = React.useId()
