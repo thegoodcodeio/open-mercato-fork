@@ -43,7 +43,7 @@ type Rejection = {
 
 const REJECTION_FALLBACKS: Record<Rejection['code'], string> = {
   configured_line_locked:
-    'This line was added by the product configurator. Its product, quantity, unit and net price cannot be changed here.',
+    'This line was added by the product configurator. Its product, quantity, unit and net price cannot be changed here, and a discount or tax change must not include tax or gross amounts.',
   configured_line_forged: 'Configured lines can only be added by the product configurator.',
   configured_line_unverified: 'This line change was refused because the tenant is not known.',
 }

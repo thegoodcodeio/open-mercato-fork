@@ -57,6 +57,9 @@ const configuredLineRow = {
   tax_amount: '283.9500',
   total_net_amount: '1234.5600',
   total_gross_amount: '1518.5100',
+  discount_amount: '0.0000',
+  discount_percent: '0.0000',
+  tax_rate: '23.0000',
 }
 
 function context(request: Request | null = null): CommandInterceptorContext {
@@ -160,7 +163,7 @@ describe('configured quote line guard', () => {
     expect(outcome.error).toMatchObject({ status: 409, body: { code: 'configured_line_locked', fields: [field] } })
   })
 
-  it('lets name, comment, discount and tax changes through, and the same configured values resent as floats', async () => {
+  it('lets name, comment, discount and tax changes through when sales derives the totals', async () => {
     const outcome = await run(
       'sales.quotes.lines.upsert',
       quoteLineUpdate({
@@ -175,11 +178,44 @@ describe('configured quote line guard', () => {
         productId: PRODUCT_ID,
         currencyCode: 'EUR',
         quantityUnit: 'pc',
-        totalGrossAmount: '1518.51',
         configuration: { productConfigurator: { summary: 'Size: Small', hash: HASH, modelVersionId: VERSION_ID, snapshotId: SNAPSHOT_ID } },
       }),
     )
     expect(outcome.ok).toBe(true)
+  })
+
+  it('lets the whole stored line be resent as floats, explicit totals and its tax rate id included, when discount and tax do not change', async () => {
+    const outcome = await run(
+      'sales.quotes.lines.upsert',
+      quoteLineUpdate({
+        name: 'Pump for site B',
+        discountPercent: 0,
+        discountAmount: '0',
+        taxRate: 23,
+        taxRateId: '00000000-0000-4000-8000-000000000001',
+        quantity: 1,
+        unitPriceNet: 1234.56,
+        taxAmount: 283.95,
+        totalNetAmount: '1234.56',
+        totalGrossAmount: '1518.51',
+      }),
+    )
+    expect(outcome.ok).toBe(true)
+  })
+
+  it.each([
+    ['discount percent', { discountPercent: 50 }],
+    ['discount amount', { discountAmount: '100' }],
+    ['tax rate', { taxRate: 8 }],
+    ['tax rate id without a rate', { taxRateId: '00000000-0000-4000-8000-000000000001' }],
+    ['tax rate id with another rate', { taxRateId: '00000000-0000-4000-8000-000000000001', taxRate: 8 }],
+  ])('rejects the stored totals resent with a %s change, so sales cannot keep the old gross', async (_label, change) => {
+    const outcome = await run(
+      'sales.quotes.lines.upsert',
+      quoteLineUpdate({ ...change, taxAmount: '283.9500', totalGrossAmount: '1518.5100' }),
+    )
+    expect(outcome.ok).toBe(false)
+    expect(outcome.error).toMatchObject({ status: 409, body: { code: 'configured_line_locked', fields: ['taxAmount', 'totalGrossAmount'] } })
   })
 
   it('judges the final input, so an earlier interceptor cannot slip a price change past it', async () => {
