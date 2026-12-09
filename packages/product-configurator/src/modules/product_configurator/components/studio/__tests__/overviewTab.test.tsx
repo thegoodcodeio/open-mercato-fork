@@ -3,7 +3,7 @@
  */
 import { TextEncoder } from 'node:util'
 import * as React from 'react'
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { build } from '../../../lib/__tests__/fixtures'
 import type { StudioTabProps } from '../tabs/types'
 
@@ -47,6 +47,39 @@ jest.mock('../useCatalogLabels', () => ({
 import { OverviewTab } from '../tabs/OverviewTab'
 
 describe('OverviewTab', () => {
+  it('reports unsaved edits while any of title, disclaimer or specification holds one', () => {
+    const definition = build()
+    const onDirtyChange = jest.fn()
+    titleValue = 'Pump'
+    render(
+      <OverviewTab
+        model={{ id: 'model-1', title: 'Pump', modelKey: 'pump', productId: 'product-1', currencyCode: 'EUR', latestVersion: null, hasUnpublishedChanges: false }}
+        definition={definition}
+        savedDefinition={definition}
+        onChange={jest.fn()}
+        onReplace={jest.fn()}
+        readOnly={false}
+        issues={[]}
+        selectedKey={null}
+        onSelectKey={jest.fn()}
+        onNavigate={jest.fn()}
+        lockToken={null}
+        onModelSaved={jest.fn()}
+        onConflict={jest.fn()}
+        onDirtyChange={onDirtyChange}
+      />,
+    )
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+    fireEvent.change(screen.getByLabelText('Price disclaimer'), { target: { value: 'Net prices ex works.' } })
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    const specification = screen.getByTestId('fixed-specification-editor')
+    fireEvent.click(within(specification).getByRole('button', { name: 'Add line' }))
+    fireEvent.click(within(screen.getByTestId('price-disclaimer-editor')).getByRole('button', { name: 'Reset' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true)
+    fireEvent.click(within(specification).getByRole('button', { name: 'Reset' }))
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+  })
+
   it('keeps the title form read-only while all organizations are selected', () => {
     mockOrganizationRequired = true
     const definition = build()
