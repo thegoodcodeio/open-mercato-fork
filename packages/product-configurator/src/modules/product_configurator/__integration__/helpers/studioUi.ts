@@ -77,6 +77,10 @@ export async function addFeature(
     defaultValue: string
     inSummary?: boolean
     visibleWhen?: { feature: string; value: string }
+    /** Unit of a choice feature (a number feature takes it from `number`). */
+    unit?: string
+    group?: string
+    order?: string
   },
 ): Promise<void> {
   await page.getByRole('button', { name: 'Add feature', exact: true }).click()
@@ -96,6 +100,7 @@ export async function addFeature(
   if (feature.optionsFromLookup) {
     await pickOption(page, editor.getByLabel('Options from a permitted lookup', { exact: true }), feature.optionsFromLookup)
   }
+  if (feature.unit) await editor.getByLabel('Unit', { exact: true }).fill(feature.unit)
   if (feature.number) {
     await editor.getByLabel('Minimum', { exact: true }).fill(feature.number.min)
     await editor.getByLabel('Maximum', { exact: true }).fill(feature.number.max)
@@ -105,6 +110,9 @@ export async function addFeature(
   } else {
     await pickOption(page, editor.getByLabel('Default', { exact: true }), feature.defaultValue)
   }
+  if (feature.group) await editor.getByLabel('Group', { exact: true }).fill(feature.group)
+  // Option rows carry an "Order" field too; the feature's own Order field comes after them.
+  if (feature.order) await editor.getByLabel('Order', { exact: true }).last().fill(feature.order)
   if (feature.inSummary === false) await editor.getByRole('switch', { name: 'In summary', exact: true }).click()
   if (feature.visibleWhen) await addFeatureCondition(page, editor, feature.visibleWhen.feature, feature.visibleWhen.value)
   await editor.getByRole('button', { name: 'Save feature', exact: true }).click()
