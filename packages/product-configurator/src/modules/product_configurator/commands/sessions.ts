@@ -31,7 +31,7 @@ import {
 import { evaluateConfiguration, type ConfigurationResult } from '../lib/evaluation'
 import { ConfiguratorEvaluationError } from '../lib/evaluator/errors'
 import { assertFeatures, readQuoteHeader, SESSION_FEATURES, type QuoteHeader } from '../lib/quoteAccess'
-import { migrateSelections, readIntent, type SelectionMigration } from '../lib/selectionMigration'
+import { migrateSelections, readIntent, readVisibility, type SelectionMigration } from '../lib/selectionMigration'
 import {
   commandTenantId,
   findLiveModel,
@@ -209,6 +209,8 @@ async function planDuplicateSession(
   const { model, version } = await planNewSession(em, { ...input, modelId: sourceVersion.modelId }, quote, scope)
   const migrated = migrateSelections({
     intent: readIntent(snapshot.selections.intent),
+    settled: readIntent(snapshot.selections.settled),
+    visibility: readVisibility(snapshot.selections.visibility),
     from: { ref: { id: sourceVersion.id, version: sourceVersion.version }, definition: definitionSchema.parse(sourceVersion.definition) },
     to: { ref: { id: version.id, version: version.version }, definition: definitionSchema.parse(version.definition) },
   })

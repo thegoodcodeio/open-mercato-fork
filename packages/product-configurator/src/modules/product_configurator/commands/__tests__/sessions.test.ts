@@ -353,6 +353,25 @@ describe('product_configurator.sessions.open', () => {
       })
     })
 
+    it('lists a value the source took from a default that the latest version removed, without storing it', async () => {
+      const { em, created } = makeEm()
+      copyRows({
+        snapshot: snapshotRow({ selections: { intent: { size: 'l' }, settled: { color: 'navy', size: 'l' }, visibility: {} } }),
+        versions: [
+          versionRow(OLD_VERSION_ID, 2, [color, size]),
+          versionRow(VERSION_ID, 3, [choice('color', 'Colour', [['orange', 'Safety orange'], ['red', 'Signal red']]), size]),
+        ],
+      })
+
+      const result = await open.execute({ quoteId: QUOTE_ID, fromSnapshotId: SNAPSHOT_ID }, makeCtx(em))
+
+      expect(result.migration?.reset).toEqual([
+        { featureKey: 'color', label: 'Colour', oldValue: 'navy', oldDisplay: 'Navy', reason: 'option_removed' },
+      ])
+      expect(created[0]).toMatchObject({ selections: { size: 'l' } })
+      expect(created[0].selections).not.toHaveProperty('color')
+    })
+
     it('copies the intent as is when the snapshot is on the latest version', async () => {
       const { em, created } = makeEm()
       copyRows({

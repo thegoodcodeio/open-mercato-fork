@@ -27,6 +27,10 @@ export function migrationReasonText(item: MigrationItem, migration: SelectionMig
       return t('product_configurator.configurator.migration.reason.outOfRange', '{value} is outside the range allowed in v{version}.', params)
     case 'type_changed':
       return t('product_configurator.configurator.migration.reason.typeChanged', '{label} changed in v{version}, so {value} no longer fits.', params)
+    case 'unit_changed':
+      return t('product_configurator.configurator.migration.reason.unitChanged', '{label} uses another unit in v{version}, so {value} was not kept.', params)
+    case 'default_changed':
+      return t('product_configurator.configurator.migration.reason.defaultChanged', '{value} was the default, and v{version} has another default.', params)
     case 'kept':
       return ''
   }

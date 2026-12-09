@@ -7,11 +7,13 @@ import { Cleanup, cancelSession } from './helpers/sessions'
 
 type Feature = { key: string; options?: Array<{ value: string }> }
 
-/** Version 2 of the frame model no longer offers a green cover. */
-function withoutGreenCover(definition: Record<string, unknown>): Record<string, unknown> {
-  const features = (definition.features as Feature[]).map((feature) =>
-    feature.key === 'cover_color' ? { ...feature, options: (feature.options ?? []).filter((option) => option.value !== 'green') } : feature,
-  )
+/** Version 2 of the frame model no longer offers a green cover, nor the small size that was the default. */
+function withoutGreenCoverAndSmallSize(definition: Record<string, unknown>): Record<string, unknown> {
+  const features = (definition.features as Feature[]).map((feature) => {
+    if (feature.key === 'cover_color') return { ...feature, options: (feature.options ?? []).filter((option) => option.value !== 'green') }
+    if (feature.key === 'size') return { ...feature, options: (feature.options ?? []).filter((option) => option.value !== 's'), default: 'l' }
+    return feature
+  })
   return { ...definition, features }
 }
 
@@ -25,7 +27,7 @@ test.describe('TC-PCFG-057: "Add another identical" across model versions shows 
     try {
       const fixture = await createFrameFixture(request, token, cleanup, '057')
       const source = await finaliseFrame(request, token, cleanup, fixture, { cover: true, cover_color: 'green' })
-      await publishChangedDraft(request, token, fixture.modelId, withoutGreenCover)
+      await publishChangedDraft(request, token, fixture.modelId, withoutGreenCoverAndSmallSize)
 
       await login(page, 'admin')
       const tab = await openQuoteConfigurations(page, fixture.quoteId)
@@ -38,9 +40,10 @@ test.describe('TC-PCFG-057: "Add another identical" across model versions shows 
 
       await expect(page.getByRole('heading', { name: `Copy of: ${fixture.modelTitle}` })).toBeVisible({ timeout: 90_000 })
       await expect(page.getByText('copied from model v1, now v2')).toBeVisible()
-      await expect(page.getByTestId('configurator-migration-notice')).toContainText('Model v2 changed 1 of the copied choices.')
+      await expect(page.getByTestId('configurator-migration-notice')).toContainText('Model v2 changed 2 of the copied choices.')
       await expect(netPrice(page)).toHaveText('€125.00', { timeout: 90_000 })
       await expect(page.getByTestId('configurator-migration-cover_color')).toContainText('Reset to Grey: Green was removed in v2.')
+      await expect(page.getByTestId('configurator-migration-size')).toContainText('Reset to Large: Small was removed in v2.')
 
       await addToQuote(page).click()
       const review = page.getByTestId('configurator-copy-review')
@@ -49,6 +52,9 @@ test.describe('TC-PCFG-057: "Add another identical" across model versions shows 
       await expect(row).toContainText('Cover colour')
       await expect(row).toContainText('Green')
       await expect(row).toContainText('Grey')
+      const sizeRow = review.getByTestId('configurator-copy-review-size')
+      await expect(sizeRow).toContainText('Small')
+      await expect(sizeRow).toContainText('Large')
       await expect(review).toContainText('New price €125.00')
       const add = review.getByTestId('configurator-copy-review-add')
       await expect(add).toBeDisabled()

@@ -106,6 +106,105 @@ describe('migrateSelections type changes', () => {
   })
 })
 
+describe('migrateSelections units and defaults', () => {
+  it('resets a number whose unit changed even when the old value still fits', () => {
+    const from = definition([width({ min: 500, max: 3000 })])
+    const to = definition([{ ...width({ min: 500, max: 3000 }), unit: 'cm' }])
+    const result = migrateSelections({ intent: { width: 1200 }, from: { ref: FROM, definition: from }, to: { ref: TO, definition: to } })
+    expect(result.selections).toEqual({})
+    expect(result.migration?.reset).toEqual([
+      { featureKey: 'width', label: 'Width', oldValue: 1200, oldDisplay: 1200, oldUnit: 'mm', reason: 'unit_changed' },
+    ])
+  })
+
+  it('reports a value the source took from a removed default option, and keeps it a default', () => {
+    const from = definition([color([['yellow', 'Signal yellow'], ['green', 'Farm green']])])
+    const to = definition([color([['orange', 'Safety orange'], ['green', 'Farm green']])])
+    const result = migrateSelections({
+      intent: {},
+      settled: { color: 'yellow' },
+      from: { ref: FROM, definition: from },
+      to: { ref: TO, definition: to },
+    })
+    expect(result.selections).toEqual({})
+    expect(result.migration?.reset).toEqual([
+      { featureKey: 'color', label: 'Color', oldValue: 'yellow', oldDisplay: 'Signal yellow', reason: 'option_removed' },
+    ])
+  })
+
+  it('reports a default-derived value whose default changed while the old value is still an option', () => {
+    const from = definition([color([['yellow', 'Signal yellow'], ['green', 'Farm green']])])
+    const to = definition([{ ...color([['yellow', 'Signal yellow'], ['green', 'Farm green']]), default: 'green' }])
+    const result = migrateSelections({ intent: {}, settled: { color: 'yellow' }, from: { ref: FROM, definition: from }, to: { ref: TO, definition: to } })
+    expect(result.migration?.reset).toEqual([
+      { featureKey: 'color', label: 'Color', oldValue: 'yellow', oldDisplay: 'Signal yellow', reason: 'default_changed' },
+    ])
+  })
+
+  it('does not report a changed default when a force rule keeps the value the copy had', () => {
+    const forceOn = {
+      id: 'always-lit',
+      effect: 'force' as const,
+      when: [],
+      action: { kind: 'set' as const, featureKey: 'lighting', value: true },
+      messageTemplate: '',
+      featureKeys: ['lighting'],
+      order: 1,
+    }
+    const from = { ...definition([{ ...lighting, default: true }]), rules: [forceOn] }
+    const to = { ...definition([{ ...lighting, default: false }]), rules: [forceOn] }
+    const result = migrateSelections({ intent: {}, settled: { lighting: true }, from: { ref: FROM, definition: from }, to: { ref: TO, definition: to } })
+    expect(result.migration).toBeNull()
+  })
+
+  it('drops a default-derived value whose feature is gone, and ignores unchanged defaults and forced values', () => {
+    const from = definition([color([['navy', 'Navy'], ['red', 'Red']]), width({ min: 500, max: 3000 }), lighting])
+    const to = definition([color([['navy', 'Navy'], ['red', 'Red']]), width({ min: 500, max: 3000 })])
+    const result = migrateSelections({
+      intent: {},
+      settled: { color: 'navy', width: 2000, lighting: false },
+      from: { ref: FROM, definition: from },
+      to: { ref: TO, definition: to },
+    })
+    expect(result.selections).toEqual({})
+    expect(result.migration?.dropped).toEqual([
+      { featureKey: 'lighting', label: 'Lighting', oldValue: false, oldDisplay: false, reason: 'feature_removed' },
+    ])
+    expect(result.migration?.reset).toEqual([])
+  })
+
+  it('does not report a field that was hidden in the source or is hidden in the new version', () => {
+    const cover: Feature = { key: 'cover', label: 'Cover', type: 'boolean', default: false, order: 0, inSummary: true }
+    const coverColor = (options: Array<[string, string]>, defaultValue: string): Feature => ({
+      key: 'cover_color',
+      label: 'Cover colour',
+      type: 'choice',
+      options: options.map(([value, label], order) => ({ value, label, order })),
+      default: defaultValue,
+      order: 1,
+      inSummary: true,
+      visibleWhen: [{ kind: 'compare', featureKey: 'cover', op: 'eq', value: true }],
+    })
+    const from = definition([cover, coverColor([['grey', 'Grey'], ['green', 'Green']], 'grey')])
+    const to = definition([cover, coverColor([['green', 'Green']], 'green')])
+    const hiddenInSource = migrateSelections({
+      intent: {},
+      settled: { cover: false, cover_color: 'grey' },
+      visibility: { cover: true, cover_color: false },
+      from: { ref: FROM, definition: from },
+      to: { ref: TO, definition: to },
+    })
+    expect(hiddenInSource.migration).toBeNull()
+    const hiddenInTarget = migrateSelections({
+      intent: {},
+      settled: { cover: false, cover_color: 'grey' },
+      from: { ref: FROM, definition: from },
+      to: { ref: TO, definition: to },
+    })
+    expect(hiddenInTarget.migration).toBeNull()
+  })
+})
+
 describe('readIntent', () => {
   it('keeps only plain selection values', () => {
     expect(readIntent({ a: 'x', b: 2, c: true, d: null, e: { nested: 1 }, f: Number.NaN })).toEqual({ a: 'x', b: 2, c: true })
