@@ -4,6 +4,7 @@ import { login } from '@open-mercato/core/helpers/integration/auth'
 import { apiRequest, getAuthToken } from '@open-mercato/core/helpers/integration/api'
 import { withClient } from '@open-mercato/core/helpers/integration/dbFixtures'
 import { readJsonSafe } from '@open-mercato/core/helpers/integration/generalFixtures'
+import { isChannelSeedingAvailable, seedSystemEmailChannel } from '@open-mercato/core/helpers/integration/communicationChannelsFixtures'
 import { hashAuthToken } from '@open-mercato/core/modules/auth/lib/tokenHash'
 import { addToQuote, createFrameFixture, netPrice, openOrderConfigurations, openQuoteConfigurations, startConfiguration } from './helpers/configuratorUi'
 import { configuredLines, documentLines, readQuoteRecord } from './helpers/finalise'
@@ -22,6 +23,8 @@ test.describe('TC-PCFG-044: quote -> configure -> add -> send -> accept -> the o
   test('a configuration added on the quote is on the order the customer accepted, with its details', async ({ page, request }) => {
     test.setTimeout(360_000)
     const token = await getAuthToken(request, 'admin')
+    test.skip(!(await isChannelSeedingAvailable(request, token)), 'OM_ENABLE_TEST_CHANNEL_SEEDING is not enabled, so the quote cannot be sent.')
+    await seedSystemEmailChannel(request, token)
     const cleanup = new Cleanup()
     try {
       const fixture = await createFrameFixture(request, token, cleanup, '044')
