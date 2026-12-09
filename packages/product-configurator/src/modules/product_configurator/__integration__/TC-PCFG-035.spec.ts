@@ -60,6 +60,17 @@ test.describe('TC-PCFG-035: the configured quote line guard', () => {
       expect(Number(lineField(line, 'totalNetAmount'))).toBe(95)
       expect(Number(lineField(line, 'totalGrossAmount'))).toBe(104.5)
       expect(lineConfiguration(line)).toMatchObject({ productConfigurator: { snapshotId: result.snapshotId } })
+
+      const frozenTotals = await update({
+        discountPercent: 50,
+        taxAmount: lineField(line, 'taxAmount'),
+        totalGrossAmount: lineField(line, 'totalGrossAmount'),
+      })
+      expect(frozenTotals.status(), 'a discount change with the stored totals resent').toBe(409)
+      expect((await readJsonSafe<{ code: string }>(frozenTotals))?.code).toBe('configured_line_locked')
+      const [unchanged] = configuredLines(await documentLines(request, token, 'quote', fixture.quoteId))
+      expect(Number(lineField(unchanged, 'discountPercent'))).toBe(5)
+      expect(Number(lineField(unchanged, 'totalGrossAmount'))).toBe(104.5)
     } finally {
       await cleanup.run()
     }

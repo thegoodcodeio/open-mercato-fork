@@ -235,6 +235,9 @@ export type StoredLine = {
   taxAmount: string | null
   totalNetAmount: string | null
   totalGrossAmount: string | null
+  discountAmount: string | null
+  discountPercent: string | null
+  taxRate: string | null
 }
 
 type LineRow = {
@@ -252,6 +255,9 @@ type LineRow = {
   tax_amount?: string | number | null
   total_net_amount?: string | number | null
   total_gross_amount?: string | number | null
+  discount_amount?: string | number | null
+  discount_percent?: string | number | null
+  tax_rate?: string | number | null
 }
 
 const LINE_FIELDS = [
@@ -267,6 +273,9 @@ const LINE_FIELDS = [
   'tax_amount',
   'total_net_amount',
   'total_gross_amount',
+  'discount_amount',
+  'discount_percent',
+  'tax_rate',
 ]
 
 function parentColumn(kind: DocumentKind): 'quote_id' | 'order_id' {
@@ -297,6 +306,9 @@ function toStoredLine(row: LineRow, kind: DocumentKind): StoredLine {
     taxAmount: toText(row.tax_amount),
     totalNetAmount: toText(row.total_net_amount),
     totalGrossAmount: toText(row.total_gross_amount),
+    discountAmount: toText(row.discount_amount),
+    discountPercent: toText(row.discount_percent),
+    taxRate: toText(row.tax_rate),
   }
 }
 

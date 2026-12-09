@@ -28,6 +28,17 @@ export function isTrustedFinaliseRequest(request: Request | null | undefined): b
 
 export const PROTECTED_REFERENCE_FIELDS = ['productId', 'productVariantId', 'currencyCode', 'quantityUnit'] as const
 export const PROTECTED_AMOUNT_FIELDS = ['quantity', 'unitPriceNet', 'taxAmount', 'totalNetAmount', 'totalGrossAmount'] as const
+const DERIVED_TOTAL_FIELDS: ReadonlySet<string> = new Set(['taxAmount', 'totalNetAmount', 'totalGrossAmount'])
+const COMMERCIAL_AMOUNT_FIELDS = ['discountAmount', 'discountPercent', 'taxRate'] as const
+
+/**
+ * A body that changes the discount or the tax. A `taxRateId` without a `taxRate` counts as a change, because the
+ * stored line does not keep the id and the rate it stands for is unknown here; with a `taxRate`, the rate decides.
+ */
+function changesDiscountOrTax(body: Record<string, unknown>, stored: StoredLine): boolean {
+  if (body.taxRateId !== undefined && body.taxRate === undefined) return true
+  return COMMERCIAL_AMOUNT_FIELDS.some((field) => body[field] !== undefined && !sameAmount(body[field], stored[field]))
+}
 
 type ProtectedField = (typeof PROTECTED_REFERENCE_FIELDS)[number] | (typeof PROTECTED_AMOUNT_FIELDS)[number] | 'configuration'
 
@@ -58,6 +69,8 @@ function storedReference(line: StoredLine, field: (typeof PROTECTED_REFERENCE_FI
 /**
  * The protected fields a body changes on a configured line: the marker (also `{}` or `null`), product,
  * variant, currency, unit, quantity, net unit price and the explicit amounts sales would take as given.
+ * Sales keeps explicit tax and totals as given, so next to a discount or tax change even the stored values
+ * would freeze the old totals: they count as changed then, and the client must let sales derive them.
  */
 export function changedProtectedFields(body: Record<string, unknown>, stored: StoredLine): ProtectedField[] {
   const changed: ProtectedField[] = []
@@ -68,9 +81,10 @@ export function changedProtectedFields(body: Record<string, unknown>, stored: St
     if (body[field] === undefined) continue
     if ((body[field] ?? null) !== storedReference(stored, field)) changed.push(field)
   }
+  const derivesTotals = changesDiscountOrTax(body, stored)
   for (const field of PROTECTED_AMOUNT_FIELDS) {
     if (body[field] === undefined) continue
-    if (!sameAmount(body[field], stored[field])) changed.push(field)
+    if (!sameAmount(body[field], stored[field]) || (derivesTotals && DERIVED_TOTAL_FIELDS.has(field))) changed.push(field)
   }
   return changed
 }
