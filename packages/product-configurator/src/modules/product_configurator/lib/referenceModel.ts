@@ -26,7 +26,7 @@ export const REFERENCE_PARTS: readonly ReferencePart[] = [
 
 /** A neutral reference model: an agricultural telehandler. Seeded as an example and used by the golden-value tests. */
 export function buildReferenceDefinition(commercial: { currencyCode: string; priceKindId: string }): ConfigurationDefinitionInput {
-  const isTrue = (featureKey: string) => ({ kind: 'compare' as const, featureKey, op: 'eq' as const, value: 'true' })
+  const isTrue = (featureKey: string) => ({ kind: 'compare' as const, featureKey, op: 'eq' as const, value: true })
   return {
     schemaVersion: 1,
     commercial: { currencyCode: commercial.currencyCode, priceKindId: commercial.priceKindId, allowPromotions: false,
