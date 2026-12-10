@@ -14,6 +14,8 @@
     "channel_smtp.credentials.host.placeholder": "smtp.example.com",
     "gateway_autopay.credentials.hashAlgorithm.options.sha512": "SHA-512",
     "product_configurator.models.create.fields.currencyPlaceholder": "EUR",
+    "product_configurator.quoteTab.version": "v{version}",
+    "product_configurator.snapshot.bom.sku": "SKU",
     "product_configurator.studio.bom.sku": "SKU",
     "product_configurator.studio.conditions.describe.gt": "{feature} > {value}",
     "product_configurator.studio.conditions.describe.gte": "{feature} ≥ {value}",
@@ -53,6 +55,7 @@
       "product_configurator.studio.lookups.label": "Name",
       "product_configurator.studio.report.problem": "Problem",
       "product_configurator.studio.rules.label": "Name",
+      "product_configurator.studio.tabs.test": "Test",
       "product_configurator.versions.fields.version": "Version",
       "product_configurator.versions.sections.json": "Definition (JSON)",
       "product_configurator.versions.title": "Version {version}"
@@ -60,6 +63,8 @@
     "es": {
       "auth.audit.resources.user.fields.roles": "Roles",
       "data_exit.common.no": "No",
+      "product_configurator.configurator.bom.total": "Total",
+      "product_configurator.configurator.values.no": "No",
       "product_configurator.studio.conditions.no": "No",
       "product_configurator.studio.features.types.color": "Color",
       "product_configurator.studio.rules.id": "Id",
@@ -70,11 +75,13 @@
       "auth.audit.resources.user.fields.email": "Email",
       "channel_imap.credentials.imapTls.options.starttls": "STARTTLS (port 143)",
       "channel_imap.credentials.smtpTls.options.starttls": "STARTTLS (port 587)",
+      "product_configurator.configurator.header.version": "Model v{version}",
       "product_configurator.studio.conditions.operator": "Operator",
       "product_configurator.studio.features.min": "Minimum",
       "product_configurator.studio.problemsCount.one": "{count} problem",
       "product_configurator.studio.report.problem": "Problem",
       "product_configurator.studio.rules.id": "Id",
+      "product_configurator.studio.tabs.test": "Test",
       "product_configurator.versions.sections.bom": "BOM"
     },
     "ko": {

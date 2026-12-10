@@ -35,7 +35,7 @@ export type EvaluateConfigurationInput = {
  * Runs the structure step, prices the BOM through catalog (`lib/pricing.ts`) and the price step.
  * Throws `ConfiguratorEvaluationError` (`invalid_selection`, `fixed_point_not_reached`,
  * `forced_value_invalid`, `expression_error`, `price_missing`); blocking rule and system errors
- * (`option_not_available`, `bom_sku_unmapped`, ...) are part of the result with `finalisable: false`.
+ * (`option_not_available`, `bom_sku_unmapped`, `price_precision_unsupported`, ...) are part of the result with `finalisable: false`.
  */
 export async function evaluateConfiguration(input: EvaluateConfigurationInput): Promise<ConfigurationResult> {
   const { definition } = input
@@ -61,6 +61,8 @@ export async function evaluateConfiguration(input: EvaluateConfigurationInput): 
     currencyExponent: exponent,
     bom: priced.bom.map((line) => ({ ...line, label: prices.labels[line.sku] ?? line.sku })),
     netPrice: priced.netPrice,
+    errors: priced.errors,
+    finalisable: priced.finalisable,
     hash: priced.hash,
     summary: buildSummary({ definition, selections: structure.selections, visibility: structure.visibility, locale: defaultLocale }),
     priceContext: prices.priceContext,

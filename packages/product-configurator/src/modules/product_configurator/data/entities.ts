@@ -1,5 +1,6 @@
 import { OptionalProps } from '@mikro-orm/core'
 import { Entity, Index, PrimaryKey, Property, Unique } from '@mikro-orm/decorators/legacy'
+import { ExactDecimalType } from '@open-mercato/shared/lib/db/exactDecimalType'
 
 @Entity({ tableName: 'product_configurator_models' })
 @Index({
@@ -190,7 +191,7 @@ export class ConfigurationSnapshot {
   @Property({ name: 'price_context', type: 'json' })
   priceContext!: Record<string, unknown>
 
-  @Property({ name: 'net_price', type: 'numeric', precision: 18, scale: 4 })
+  @Property({ name: 'net_price', type: ExactDecimalType, columnType: 'numeric' })
   netPrice!: string
 
   @Property({ name: 'currency_code', type: 'text' })

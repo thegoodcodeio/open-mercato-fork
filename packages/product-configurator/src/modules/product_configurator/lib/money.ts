@@ -8,7 +8,7 @@ const DECIMAL_PATTERN = /^([+-])?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/
 /** Covers every finite JS number (5e-324 to 1.8e308); a larger exponent would only make BigInt powers explode. */
 const MAX_DECIMAL_EXPONENT = 324
 
-/** Longer than any JS number or `numeric(18,4)` text; longer input is refused before any regex runs on it. */
+/** Longer than any JS number text; longer input is refused before any regex runs on it. */
 const MAX_DECIMAL_LENGTH = 64
 
 type DecimalParts = { negative: boolean; digits: string; fractionLength: number; exponent: number }
@@ -79,6 +79,12 @@ export function rescale(value: bigint, fromScale: number, toScale: number): bigi
 export function toScaled(input: string | number, scale: number): bigint {
   const parsed = parseDecimal(input)
   return rescale(parsed.coefficient, parsed.scale, scale)
+}
+
+/** Whether `input` has no more than `scale` significant decimals (`12.34560` fits 4, `12.34567` does not). */
+export function fitsScale(input: string | number, scale: number): boolean {
+  const parsed = parseDecimal(input)
+  return rescale(rescale(parsed.coefficient, parsed.scale, scale), scale, parsed.scale) === parsed.coefficient
 }
 
 export function toScaledExact(input: string | number, scale: number): bigint {

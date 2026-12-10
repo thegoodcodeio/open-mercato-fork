@@ -299,3 +299,19 @@ describe('golden values priced through catalog (evaluateConfiguration)', () => {
     expect(long.hash).not.toBe(base.hash)
   })
 })
+
+describe('catalog prices with more than 4 decimals (evaluateConfiguration)', () => {
+  // the frame row 100.12345 cannot be priced exactly at 4 decimals; panel 91.00 + cable 6.17 = 97.17 are still priced
+  it('returns a result with the blocking error price_precision_unsupported instead of failing with a server error', async () => {
+    mockStores.CatalogProductPrice = mockStores.CatalogProductPrice.map((row) =>
+      row.id === 'frame-base' ? { ...row, unitPriceNet: '100.12345' } : row,
+    )
+    const result = await evaluate({ length: 0.5 }, {})
+    expect(result.errors).toEqual([
+      { code: 'price_precision_unsupported', params: { bomIds: ['frame'], skus: ['FRAME'], unitPrices: ['100.12345'] } },
+    ])
+    expect(result.finalisable).toBe(false)
+    expect(result.bom.map((line) => line.bomId)).toEqual(['panel', 'cable'])
+    expect(result.netPrice).toBe('97.17')
+  })
+})
