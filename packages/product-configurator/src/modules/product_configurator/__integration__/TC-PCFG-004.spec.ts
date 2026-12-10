@@ -97,8 +97,9 @@ test.describe('TC-PCFG-004: organization and tenant scoping of models', () => {
       const crossRead = await apiRequestWithSelectedOrg(request, 'GET', `${MODELS_PATH}?id=${modelId}`, fromHome)
       expect(crossRead.status()).toBe(404)
       const crossList = await apiRequestWithSelectedOrg(request, 'GET', `${MODELS_PATH}?pageSize=100`, fromHome)
+      expect(crossList.status()).toBe(200)
       const crossListBody = await readJsonSafe<{ items?: Array<{ id: string }> }>(crossList)
-      expect(crossListBody?.items?.some((item) => item.id === modelId) ?? false).toBe(false)
+      expect(crossListBody?.items?.map((item) => item.id)).not.toContain(modelId)
       const crossVersions = await apiRequestWithSelectedOrg(request, 'GET', `${VERSIONS_PATH}?modelId=${modelId}`, fromHome)
       expect(crossVersions.status()).toBe(404)
       const crossValidate = await apiRequestWithSelectedOrg(request, 'POST', VALIDATE_PATH, { ...fromHome, data: { id: modelId } })
@@ -107,6 +108,13 @@ test.describe('TC-PCFG-004: organization and tenant scoping of models', () => {
       expect(crossPublish.status()).toBe(404)
       const crossUpdate = await apiRequestWithSelectedOrg(request, 'PUT', MODELS_PATH, { ...fromHome, data: { id: modelId, title: 'Hijack' } })
       expect(crossUpdate.status()).toBe(404)
+      const crossDelete = await apiRequestWithSelectedOrg(request, 'DELETE', `${MODELS_PATH}?id=${modelId}`, fromHome)
+      expect(crossDelete.status()).toBe(404)
+      const stillOwned = await apiRequestWithSelectedOrg(request, 'GET', `${MODELS_PATH}?id=${modelId}`, {
+        token,
+        selectedOrgId: otherOrganizationId,
+      })
+      expect(stillOwned.status(), 'the model survives a delete from another organization').toBe(200)
 
       const homeVersionId = await publishModelFixture(request, adminToken, adminToken, homePublished)
       const ownVersion = await apiRequestWithSelectedOrg(request, 'GET', `${VERSIONS_PATH}?id=${homeVersionId}`, fromHome)
@@ -173,8 +181,9 @@ test.describe('TC-PCFG-004: organization and tenant scoping of models', () => {
       const homeRead = await apiRequest(request, 'GET', `${MODELS_PATH}?id=${foreignModelId}`, asHome)
       expect(homeRead.status(), 'detail of a foreign-tenant model').toBe(404)
       const homeList = await apiRequest(request, 'GET', `${MODELS_PATH}?pageSize=100`, asHome)
+      expect(homeList.status(), 'list of the home tenant').toBe(200)
       const homeListBody = await readJsonSafe<{ items?: Array<{ id: string }> }>(homeList)
-      expect(homeListBody?.items?.some((item) => item.id === foreignModelId) ?? false, 'list of the home tenant').toBe(false)
+      expect(homeListBody?.items?.map((item) => item.id), 'list of the home tenant').not.toContain(foreignModelId)
       for (const [method, path, data] of [
         ['GET', `${VERSIONS_PATH}?modelId=${foreignModelId}`, undefined],
         ['POST', VALIDATE_PATH, { id: foreignModelId }],
