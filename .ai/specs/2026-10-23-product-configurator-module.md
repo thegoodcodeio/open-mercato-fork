@@ -409,7 +409,7 @@ Enforced by the zod schema and the evaluate route: at most 200 features, 500 rul
 
 ## Data Models
 
-All tables carry `tenant_id` and `organization_id`. Cross-module references are uuid columns, never ORM relations. No column stores customer personal data, so no `encryption.ts` entry is needed. The customer name shown in the configurator header is read from the quote at request time and never stored.
+All tables carry `tenant_id` and `organization_id`. Cross-module references are uuid columns, never ORM relations. No column stores customer personal data, so no `encryption.ts` entry is needed. `privacy.ts` lists every table of the module as exempt, with a reason: they hold no personal data, only user, quote and quote line ids as references. The `hash`, `draft_hash` and `model_version_hash` columns are content fingerprints, so the enterprise data exit export allows them. The customer name shown in the configurator header is read from the quote at request time and never stored.
 
 ```mermaid
 flowchart LR
@@ -877,6 +877,9 @@ None known.
 Findings of eleven review rounds applied; pending maintainer answers to Q1-Q6. No known open data-integrity risk beyond the low-severity cases in the risk register. Re-configure in place is proposed as a follow-up spec (Q6).
 
 ## Changelog
+
+### 2026-12-10
+- Rebased on upstream `main` (`3a6fb502f`). New `privacy.ts` (every table exempt, no personal data) for the upstream privacy coverage check; the data exit export allows the `hash`, `draft_hash` and `model_version_hash` fingerprints. Two unit tests follow upstream changes: `mergeAdvancedFilters` now keeps the route filters as one `$and` clause, and the command bus soft-resolves `tenantEncryptionService`.
 
 ### 2026-12-04
 - Internal review round 1 of Phase A applied: `fixed_point` enumerates the step grid of number features with `min`, `max` and `step`, computed in exact decimals (a number read only through a `calculated` condition was tested at its default and bounds only), with tests for the exhaustive and the sampled branch; the publish route presents mutation guards the canonical resource kind `product.configurator.model` that `makeCrudRoute` uses for model writes, so one record lock covers publish, update and delete (`TC-PCFG-006` locks that kind and checks publish and save); `TC-PCFG-005` checks `DELETE /models` and gives the viewer `catalog.products.view`; `TC-PCFG-004` and a unit test check that `GET /model-versions?id=` is scoped to the tenant and the selected organization. The dev console warning about the browser module list is documented under Configuration.
