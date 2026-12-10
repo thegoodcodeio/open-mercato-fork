@@ -79,10 +79,13 @@ test.describe('TC-PCFG-003: publishing freezes immutable versions', () => {
 
       for (const method of ['PUT', 'DELETE', 'POST']) {
         const write = await apiRequest(request, method, VERSIONS_PATH, { token, data: { id: v1.modelVersionId } })
-        expect(write.ok(), `${method} ${VERSIONS_PATH} must not be allowed`).toBe(false)
+        expect([404, 405], `${method} ${VERSIONS_PATH} must not be allowed`).toContain(write.status())
       }
       const v1Again = await apiRequest(request, 'GET', `${VERSIONS_PATH}?id=${v1.modelVersionId}`, { token })
-      expect((await readJsonSafe<{ hash: string }>(v1Again))?.hash).toBe(v1.hash)
+      expect(v1Again.status()).toBe(200)
+      const v1AgainBody = await readJsonSafe<{ version: number; hash: string; definition: Record<string, unknown> }>(v1Again)
+      expect(v1AgainBody).toMatchObject({ version: 1, hash: v1.hash })
+      expect(v1AgainBody?.definition).toEqual(v1Body?.definition)
     } finally {
       await deleteModelIfExists(request, token, modelId)
       await deletePriceKindIfExists(request, token, priceKindId)
