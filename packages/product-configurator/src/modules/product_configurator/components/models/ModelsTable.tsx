@@ -55,6 +55,7 @@ export function ModelsTable() {
   const canManage = hasFeature(chrome?.grantedFeatures, MODELS_MANAGE_FEATURE)
   const canViewProducts = hasFeature(chrome?.grantedFeatures, CATALOG_PRODUCTS_VIEW_FEATURE)
   const canViewCurrencies = hasFeature(chrome?.grantedFeatures, CURRENCIES_VIEW_FEATURE)
+  const canCreate = canManage && canViewProducts
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
   const [filterValues, setFilterValues] = React.useState<FilterValues>({})
@@ -214,7 +215,7 @@ export function ModelsTable() {
         data={data.items}
         isLoading={isLoading}
         error={loadError}
-        actions={canManage ? (
+        actions={canCreate ? (
           <Button type="button" onClick={() => setCreateOpen(true)}>
             {createLabel}
           </Button>
@@ -267,7 +268,7 @@ export function ModelsTable() {
           <ListEmptyState
             entityName={entityPlural}
             title={t('product_configurator.models.list.empty.title', 'No configuration models yet')}
-            description={canManage
+            description={canCreate
               ? t(
                   'product_configurator.models.list.empty.description',
                   'Create a model for a catalog product, then define its features, rules and BOM in the studio.',
@@ -276,7 +277,7 @@ export function ModelsTable() {
                   'product_configurator.models.list.empty.descriptionReadOnly',
                   'An administrator creates configuration models for catalog products.',
                 )}
-            onCreate={canManage ? () => setCreateOpen(true) : undefined}
+            onCreate={canCreate ? () => setCreateOpen(true) : undefined}
             createLabel={createLabel}
           />
         )}
@@ -289,7 +290,7 @@ export function ModelsTable() {
           onPageChange: setPage,
         }}
       />
-      {canManage ? <ModelCreateDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={openStudio} /> : null}
+      {canCreate ? <ModelCreateDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={openStudio} /> : null}
     </>
   )
 }
