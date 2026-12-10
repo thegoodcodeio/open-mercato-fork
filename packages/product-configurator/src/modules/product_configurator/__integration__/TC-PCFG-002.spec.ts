@@ -4,12 +4,15 @@ import { createVariantFixture, deleteCatalogProductIfExists } from '@open-mercat
 import { readJsonSafe } from '@open-mercato/core/helpers/integration/generalFixtures'
 import {
   VALIDATE_PATH,
+  VERSIONS_PATH,
   buildDefinition,
   createModelFixture,
   createPriceKindFixture,
   createUnitProductFixture,
   deleteModelIfExists,
   deletePriceKindIfExists,
+  publishModel,
+  readModel,
   uniqueSuffix,
 } from './helpers/fixtures'
 
@@ -68,7 +71,7 @@ function brokenDefinition(input: { priceKindId: string; partSku: string; sharedS
 }
 
 test.describe('TC-PCFG-002: publication checks report the right codes', () => {
-  test('validate lists every broken rule of a draft and the limit of an oversized one', async ({ request }) => {
+  test('validate lists every broken rule of a draft and the limit of an oversized one, and publish refuses the broken draft without creating a version', async ({ request }) => {
     const token = await getAuthToken(request, 'admin')
     const suffix = uniqueSuffix()
     const partSku = `QA-PCFG-002-PART-${suffix}`
@@ -114,6 +117,19 @@ test.describe('TC-PCFG-002: publication checks report the right codes', () => {
       ]) {
         expect(codes, `report should contain ${expected}`).toContain(expected)
       }
+
+      const beforePublish = await readModel(request, token, brokenId)
+      const refused = await publishModel(request, token, brokenId, beforePublish.updatedAt)
+      expect(refused.status()).toBe(422)
+      const refusal = await readJsonSafe<{ code?: string; report?: Report }>(refused)
+      expect(refusal?.code).toBe('validation_failed')
+      expect(refusal?.report?.ok).toBe(false)
+      expect(refusal?.report?.issues.map((issue) => `${issue.check}/${issue.code}`)).toContain('formula_cycle/formula_cycle')
+      const afterPublish = await readModel(request, token, brokenId)
+      expect(afterPublish.latestVersion).toBeNull()
+      const versions = await apiRequest(request, 'GET', `${VERSIONS_PATH}?modelId=${brokenId}`, { token })
+      expect(versions.status()).toBe(200)
+      expect((await readJsonSafe<{ items?: unknown[] }>(versions))?.items ?? []).toHaveLength(0)
 
       const oversized = buildDefinition({ priceKindId })
       oversized.features = Array.from({ length: 201 }, (_, index) => ({
