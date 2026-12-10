@@ -32,7 +32,7 @@ test.describe('TC-PCFG-038: a converted order keeps the configuration and the or
           lineState: 'present',
           lineId: orderLine.id,
           lineName: 'QA PCFG 038 pump',
-          netPrice: '100.0000',
+          netPrice: '100.00',
         }),
       ])
 
