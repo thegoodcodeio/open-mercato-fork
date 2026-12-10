@@ -28,7 +28,7 @@ jest.mock('@open-mercato/shared/lib/i18n/server', () => ({
 
 jest.mock('@open-mercato/shared/lib/encryption/entityIds', () => ({
   getEntityIds: () => ({
-    sales: { sales_quote: 'sales:sales_quote', sales_quote_line: 'sales:sales_quote_line', sales_order_line: 'sales:sales_order_line' },
+    sales: { sales_quote: 'sales:sales_quote', sales_order: 'sales:sales_order', sales_quote_line: 'sales:sales_quote_line', sales_order_line: 'sales:sales_order_line' },
     auth: { user: 'auth:user' },
   }),
 }))
@@ -379,6 +379,65 @@ describe('inline lines on document create', () => {
     const outcome = await run(commandId, { currencyCode: 'EUR', lines: [{ name: 'Plain' }, { ...finaliseBody }] })
     expect(outcome.error).toMatchObject({ status: 422, body: { code: 'configured_line_forged' } })
     await expect(run(commandId, { currencyCode: 'EUR', lines: [{ name: 'Plain', configuration: { other: true } }] })).resolves.toMatchObject({ ok: true })
+  })
+})
+
+describe('document currency guard', () => {
+  const ORDER_ID = '00000000-0000-4000-8000-0000000000dd'
+
+  function documents(options: { currency?: string; lines?: Array<Record<string, unknown>>; tenantOf?: string } = {}) {
+    queryMock.mockImplementation(
+      async (entity: string, query: { tenantId: string; organizationId?: string; omitAutomaticTenantOrgScope?: boolean; filters: Record<string, { $eq?: string }> }) => {
+        if (entity === 'sales:sales_quote' || entity === 'sales:sales_order') {
+          const id = query.filters.id?.$eq
+          if (query.omitAutomaticTenantOrgScope) return { items: [{ id, tenant_id: options.tenantOf ?? TENANT_ID }] }
+          if (query.tenantId !== (options.tenantOf ?? TENANT_ID)) return { items: [] }
+          return { items: [{ id, organization_id: ORG_ID, currency_code: options.currency ?? 'EUR' }] }
+        }
+        return { items: options.lines ?? [configuredLineRow] }
+      },
+    )
+  }
+
+  it.each([
+    ['sales.quotes.update', QUOTE_ID, 'sales:sales_quote', 'sales:sales_quote_line'],
+    ['sales.orders.update', ORDER_ID, 'sales:sales_order', 'sales:sales_order_line'],
+  ])('%s rejects another currency on a document with a configured line with 409', async (commandId, id, documentEntity, lineEntity) => {
+    documents()
+    const outcome = await run(commandId, { id, tenantId: TENANT_ID, organizationId: ORG_ID, currencyCode: 'USD' })
+    expect(outcome.error).toMatchObject({ status: 409, body: { code: 'configured_line_locked', fields: ['currencyCode'] } })
+    expect(queryMock).toHaveBeenCalledWith(documentEntity, expect.objectContaining({ tenantId: TENANT_ID, filters: { id: { $eq: id } } }))
+    expect(queryMock).toHaveBeenCalledWith(lineEntity, expect.objectContaining({ tenantId: TENANT_ID, organizationId: ORG_ID }))
+  })
+
+  it('lets the same currency through, in any letter case, without reading the lines', async () => {
+    documents()
+    await expect(run('sales.quotes.update', { id: QUOTE_ID, tenantId: TENANT_ID, currencyCode: 'eur ' })).resolves.toMatchObject({ ok: true })
+    expect(queryMock).not.toHaveBeenCalledWith('sales:sales_quote_line', expect.anything())
+  })
+
+  it('lets a currency change through when the document has no configured line', async () => {
+    documents({ lines: [{ ...configuredLineRow, configuration: null }, { ...configuredLineRow, id: 'other', configuration: { other: true } }] })
+    await expect(run('sales.orders.update', { id: ORDER_ID, tenantId: TENANT_ID, currencyCode: 'USD' })).resolves.toMatchObject({ ok: true })
+  })
+
+  it('reads nothing for an update without a currency and leaves an unknown document to sales', async () => {
+    await expect(run('sales.quotes.update', { id: QUOTE_ID, tenantId: TENANT_ID, comment: 'x' })).resolves.toMatchObject({ ok: true })
+    expect(queryMock).not.toHaveBeenCalled()
+    documents({ tenantOf: '00000000-0000-4000-8000-0000000000ee' })
+    await expect(run('sales.quotes.update', { id: QUOTE_ID, tenantId: TENANT_ID, currencyCode: 'USD' })).resolves.toMatchObject({ ok: true })
+  })
+
+  it('without a trusted tenant, judges the document in its own tenant and refuses a body naming no tenant', async () => {
+    const OTHER_TENANT = '00000000-0000-4000-8000-0000000000cc'
+    documents({ tenantOf: OTHER_TENANT })
+    const untrusted = { ...context(), auth: null, organizationScope: null }
+    const locked = await runCommandInterceptorsBefore(interceptors, 'sales.quotes.update', { id: QUOTE_ID, tenantId: TENANT_ID, currencyCode: 'USD' }, untrusted, [])
+    expect(locked.error).toMatchObject({ status: 409, body: { code: 'configured_line_locked', fields: ['currencyCode'] } })
+    expect(queryMock).toHaveBeenCalledWith('sales:sales_quote', expect.objectContaining({ omitAutomaticTenantOrgScope: true, decryptEncryptedFields: false }))
+    expect(queryMock).toHaveBeenCalledWith('sales:sales_quote_line', expect.objectContaining({ tenantId: OTHER_TENANT, organizationId: ORG_ID }))
+    const unverified = await runCommandInterceptorsBefore(interceptors, 'sales.quotes.update', { id: QUOTE_ID, currencyCode: 'USD' }, untrusted, [])
+    expect(unverified.error).toMatchObject({ status: 403, body: { code: 'configured_line_unverified' } })
   })
 })
 

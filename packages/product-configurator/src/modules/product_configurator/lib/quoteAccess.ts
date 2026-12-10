@@ -57,7 +57,7 @@ export function tryResolve<T>(container: ServiceResolver, name: string): T | nul
   }
 }
 
-type SalesEntity = 'sales_quote' | 'sales_quote_line' | 'sales_order_line'
+type SalesEntity = 'sales_quote' | 'sales_order' | 'sales_quote_line' | 'sales_order_line'
 
 function salesEntityId(entity: SalesEntity): string {
   const entityId = getEntityIds().sales?.[entity]
@@ -282,6 +282,10 @@ function parentColumn(kind: DocumentKind): 'quote_id' | 'order_id' {
   return kind === 'quote' ? 'quote_id' : 'order_id'
 }
 
+function documentEntity(kind: DocumentKind): SalesEntity {
+  return kind === 'quote' ? 'sales_quote' : 'sales_order'
+}
+
 function lineEntity(kind: DocumentKind): SalesEntity {
   return kind === 'quote' ? 'sales_quote_line' : 'sales_order_line'
 }
@@ -414,4 +418,55 @@ export async function readStoredLinesInAnyTenant(
     for (const [id, line] of await readStoredLines(container, kind, tenantLineIds, tenantId)) lines.set(id, line)
   }
   return lines
+}
+
+/** The quote or order fields the configured line guard needs to judge a header update. */
+export type DocumentCurrency = { id: string; tenantId: string; organizationId: string; currencyCode: string }
+
+/**
+ * A quote or order by id within the tenant, for the configured line guard. Like `readStoredLines`, the
+ * organization is not narrowed: the guard then reads the lines in the document's own organization.
+ */
+export async function readDocumentCurrency(
+  container: ServiceResolver,
+  kind: DocumentKind,
+  id: string,
+  tenantId: string,
+): Promise<DocumentCurrency | null> {
+  const queryEngine = container.resolve('queryEngine') as QueryEngine
+  const result = await queryEngine.query<{ id: string; organization_id?: string | null; currency_code?: string | null }>(
+    salesEntityId(documentEntity(kind)),
+    {
+      tenantId,
+      filters: { id: { $eq: id } },
+      fields: ['id', 'organization_id', 'currency_code'],
+      page: { page: 1, pageSize: 1 },
+    },
+  )
+  const row = result.items[0]
+  if (!row || row.id !== id || !row.organization_id) return null
+  return { id: row.id, tenantId, organizationId: row.organization_id, currencyCode: row.currency_code ?? '' }
+}
+
+/**
+ * The same read when the write has no trusted tenant (see `readStoredLinesInAnyTenant`): the tenant is
+ * found by id alone, then the document is read in it.
+ */
+export async function readDocumentCurrencyInAnyTenant(
+  container: ServiceResolver,
+  kind: DocumentKind,
+  id: string,
+  nominalTenantId: string,
+): Promise<DocumentCurrency | null> {
+  const queryEngine = container.resolve('queryEngine') as QueryEngine
+  const result = await queryEngine.query<{ id: string; tenant_id?: string | null }>(salesEntityId(documentEntity(kind)), {
+    tenantId: nominalTenantId,
+    omitAutomaticTenantOrgScope: true,
+    decryptEncryptedFields: false,
+    filters: { id: { $eq: id } },
+    fields: ['id', 'tenant_id'],
+    page: { page: 1, pageSize: 1 },
+  })
+  const tenantId = result.items[0]?.id === id ? result.items[0].tenant_id : null
+  return tenantId ? readDocumentCurrency(container, kind, id, tenantId) : null
 }

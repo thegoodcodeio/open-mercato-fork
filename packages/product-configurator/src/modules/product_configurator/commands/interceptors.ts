@@ -21,9 +21,14 @@ import {
 } from '../lib/lineGuard'
 import {
   findLineCarryingSnapshot,
+  hasConfigurationMarker,
+  readDocumentCurrency,
+  readDocumentCurrencyInAnyTenant,
+  readDocumentLines,
   readQuoteHeader,
   readStoredLines,
   readStoredLinesInAnyTenant,
+  type DocumentCurrency,
   type DocumentKind,
   type QuoteScope,
   type StoredLine,
@@ -39,13 +44,16 @@ type Rejection = {
   code: 'configured_line_locked' | 'configured_line_forged' | 'configured_line_unverified'
   status: 403 | 409 | 422
   fields?: string[]
+  messageKey?: 'configured_document_currency_locked'
 }
 
-const REJECTION_FALLBACKS: Record<Rejection['code'], string> = {
+const REJECTION_FALLBACKS: Record<Rejection['code'] | NonNullable<Rejection['messageKey']>, string> = {
   configured_line_locked:
     'This line was added by the product configurator. Its product, quantity, unit and net price cannot be changed here, and a discount or tax change must not include tax or gross amounts.',
   configured_line_forged: 'Configured lines can only be added by the product configurator.',
   configured_line_unverified: 'This line change was refused because the tenant is not known.',
+  configured_document_currency_locked:
+    'This document has lines added by the product configurator, so its currency cannot be changed.',
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -61,12 +69,13 @@ function lineRecords(value: unknown): Record<string, unknown>[] {
 }
 
 async function reject(rejection: Rejection): Promise<CommandInterceptorBeforeResult> {
-  let message = REJECTION_FALLBACKS[rejection.code]
+  const messageKey = rejection.messageKey ?? rejection.code
+  let message = REJECTION_FALLBACKS[messageKey]
   try {
     const { translate } = await resolveTranslations()
-    message = translate(`product_configurator.errors.${rejection.code}`, message)
+    message = translate(`product_configurator.errors.${messageKey}`, message)
   } catch {
-    message = REJECTION_FALLBACKS[rejection.code]
+    message = REJECTION_FALLBACKS[messageKey]
   }
   return {
     ok: false,
@@ -165,6 +174,38 @@ function singleLineGuard(kind: DocumentKind, allowTrustedInsert: boolean): NonNu
   }
 }
 
+/** The document a header update names, read like `readNamedLines`; `undefined` when no tenant is known at all. */
+async function readNamedDocument(
+  kind: DocumentKind,
+  id: string,
+  context: CommandInterceptorContext,
+  bodyTenantId: string | null,
+): Promise<DocumentCurrency | null | undefined> {
+  const tenantId = trustedTenantId(context)
+  if (tenantId) return readDocumentCurrency(context.container, kind, id, tenantId)
+  if (!bodyTenantId) return undefined
+  return readDocumentCurrencyInAnyTenant(context.container, kind, id, bodyTenantId)
+}
+
+/**
+ * A quote or order with configured lines keeps its currency: the configured net price was computed
+ * in it. The input is the flat `documentUpdateSchema` payload the document CRUD route maps.
+ */
+function documentCurrencyGuard(kind: DocumentKind): NonNullable<CommandInterceptor['beforeExecute']> {
+  return async (input, context) => {
+    const body = asRecord(input)
+    const id = asString(body?.id)
+    const requested = asString(body?.currencyCode)?.trim().toUpperCase()
+    if (!body || !id || !requested) return
+    const document = await readNamedDocument(kind, id, context, asString(body.tenantId))
+    if (document === undefined) return reject({ code: 'configured_line_unverified', status: 403 })
+    if (!document || document.currencyCode.trim().toUpperCase() === requested) return
+    const lines = await readDocumentLines(context.container, kind, id, { tenantId: document.tenantId, organizationId: document.organizationId })
+    if (!lines.some((line) => hasConfigurationMarker(line.configuration))) return
+    return reject({ code: 'configured_line_locked', status: 409, fields: ['currencyCode'], messageKey: 'configured_document_currency_locked' })
+  }
+}
+
 /**
  * After a conversion, reconcile the converted quote's sessions against the order (see
  * `reconcileConvertedQuote`). A conversion inside a caller's transaction (public accept) is not
@@ -253,6 +294,18 @@ export const interceptors: CommandInterceptor[] = [
     async beforeExecute(input) {
       if (lineRecords(asRecord(input)?.lines).some(bodyCarriesMarker)) return reject({ code: 'configured_line_forged', status: 422 })
     },
+  },
+  {
+    id: 'product_configurator.configured-quote-currency-guard',
+    targetCommand: 'sales.quotes.update',
+    priority: GUARD_PRIORITY,
+    beforeExecute: documentCurrencyGuard('quote'),
+  },
+  {
+    id: 'product_configurator.configured-order-currency-guard',
+    targetCommand: 'sales.orders.update',
+    priority: GUARD_PRIORITY,
+    beforeExecute: documentCurrencyGuard('order'),
   },
   {
     id: 'product_configurator.converted-quote-cleanup',
