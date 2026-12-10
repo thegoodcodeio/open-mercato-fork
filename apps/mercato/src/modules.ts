@@ -262,6 +262,10 @@ if (parseBooleanWithDefault(process.env.OM_ENABLE_MARKETING_AUTOMATION, false)) 
   enabledModules.push({ id: 'marketing_automation', from: '@open-mercato/marketing-automation' })
 }
 
+if (parseBooleanWithDefault(process.env.OM_ENABLE_PRODUCT_CONFIGURATOR, false)) {
+  enabledModules.push({ id: 'product_configurator', from: '@open-mercato/product-configurator' })
+}
+
 const enterpriseModulesEnabled = parseBooleanWithDefault(process.env.OM_ENABLE_ENTERPRISE_MODULES, false)
 const enterpriseSsoEnabled = parseBooleanWithDefault(process.env.OM_ENABLE_ENTERPRISE_MODULES_SSO, false)
 const enterpriseSecurityEnabled = parseBooleanWithDefault(process.env.OM_ENABLE_ENTERPRISE_MODULES_SECURITY, false)

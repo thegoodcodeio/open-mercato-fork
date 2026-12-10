@@ -145,6 +145,7 @@ COPY packages/gateway-tpay/package.json ./packages/gateway-tpay/
 COPY packages/gus-regon/package.json ./packages/gus-regon/
 COPY packages/marketing-automation/package.json ./packages/marketing-automation/
 COPY packages/onboarding/package.json ./packages/onboarding/
+COPY packages/product-configurator/package.json ./packages/product-configurator/
 COPY packages/queue/package.json ./packages/queue/
 COPY packages/queue-provider-bullmq/package.json ./packages/queue-provider-bullmq/
 COPY packages/queue-provider-kit/package.json ./packages/queue-provider-kit/
@@ -310,6 +311,7 @@ COPY packages/gateway-tpay/package.json ./packages/gateway-tpay/
 COPY packages/gus-regon/package.json ./packages/gus-regon/
 COPY packages/marketing-automation/package.json ./packages/marketing-automation/
 COPY packages/onboarding/package.json ./packages/onboarding/
+COPY packages/product-configurator/package.json ./packages/product-configurator/
 COPY packages/queue/package.json ./packages/queue/
 COPY packages/queue-provider-bullmq/package.json ./packages/queue-provider-bullmq/
 COPY packages/queue-provider-kit/package.json ./packages/queue-provider-kit/
@@ -526,6 +528,7 @@ COPY --from=builder /app/packages/gateway-tpay/package.json ./packages/gateway-t
 COPY --from=builder /app/packages/gus-regon/package.json ./packages/gus-regon/
 COPY --from=builder /app/packages/marketing-automation/package.json ./packages/marketing-automation/
 COPY --from=builder /app/packages/onboarding/package.json ./packages/onboarding/
+COPY --from=builder /app/packages/product-configurator/package.json ./packages/product-configurator/
 COPY --from=builder /app/packages/queue/package.json ./packages/queue/
 COPY --from=builder /app/packages/queue-provider-bullmq/package.json ./packages/queue-provider-bullmq/
 COPY --from=builder /app/packages/queue-provider-kit/package.json ./packages/queue-provider-kit/
