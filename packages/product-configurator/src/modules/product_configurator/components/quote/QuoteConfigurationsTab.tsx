@@ -362,14 +362,14 @@ export function QuoteConfigurationsTab({ quoteId, currencyCode, quoteUpdatedAt }
                           )}
                         </div>
                         <p className="text-sm text-muted-foreground">{snapshot.summary}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {[
-                            snapshot.modelVersion.version !== null ? t('product_configurator.quoteTab.version', 'v{version}', { version: snapshot.modelVersion.version }) : null,
-                            dateTime(snapshot.createdAt),
-                            snapshot.lineState === 'removed' ? t('product_configurator.quoteTab.lineRemovedHint', 'the line was deleted in Items') : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
+                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          {snapshot.modelVersion.version !== null ? (
+                            <span>{t('product_configurator.quoteTab.version', 'v{version}', { version: snapshot.modelVersion.version })}</span>
+                          ) : null}
+                          <span>{dateTime(snapshot.createdAt)}</span>
+                          {snapshot.lineState === 'removed' ? (
+                            <span>{t('product_configurator.quoteTab.lineRemovedHint', 'the line was deleted in Items')}</span>
+                          ) : null}
                         </p>
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
                           <Link

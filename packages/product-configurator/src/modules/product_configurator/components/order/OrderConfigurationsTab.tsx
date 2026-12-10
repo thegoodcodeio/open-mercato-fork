@@ -72,13 +72,11 @@ export function OrderConfigurationsTab({ orderId }: { orderId: string }) {
                 <div className="min-w-0 space-y-1">
                   <p className="font-medium">{snapshot.lineName ?? snapshot.modelTitle}</p>
                   <p className="text-sm text-muted-foreground">{snapshot.summary}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {[
-                      snapshot.modelVersion.version !== null ? t('product_configurator.quoteTab.version', 'v{version}', { version: snapshot.modelVersion.version }) : null,
-                      t('product_configurator.orderTab.addedAt', 'added {date}', { date: date(snapshot.createdAt) }),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {snapshot.modelVersion.version !== null ? (
+                      <span>{t('product_configurator.quoteTab.version', 'v{version}', { version: snapshot.modelVersion.version })}</span>
+                    ) : null}
+                    <span>{t('product_configurator.orderTab.addedAt', 'added {date}', { date: date(snapshot.createdAt) })}</span>
                   </p>
                   <Link
                     href={snapshotHref(snapshot.id, { kind: 'order', id: orderId })}
