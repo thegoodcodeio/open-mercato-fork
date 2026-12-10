@@ -7,7 +7,7 @@ import { readJsonSafe } from '@open-mercato/core/helpers/integration/generalFixt
 import { isChannelSeedingAvailable, seedSystemEmailChannel } from '@open-mercato/core/helpers/integration/communicationChannelsFixtures'
 import { hashAuthToken } from '@open-mercato/core/modules/auth/lib/tokenHash'
 import { addToQuote, createFrameFixture, netPrice, openOrderConfigurations, openQuoteConfigurations, startConfiguration } from './helpers/configuratorUi'
-import { configuredLines, documentLines, readQuoteRecord } from './helpers/finalise'
+import { configuredLines, documentLines, lineField, readQuoteRecord } from './helpers/finalise'
 import { Cleanup, cancelSession } from './helpers/sessions'
 
 /** Public accept is same-origin only: the app checks `Origin` against `APP_URL` when it is set, else the request URL. */
@@ -20,7 +20,7 @@ function appOrigin(): string {
 test.describe('TC-PCFG-044: quote -> configure -> add -> send -> accept -> the order tab links the snapshot', () => {
   test.use({ actionTimeout: 15_000 })
 
-  test('a configuration added on the quote is on the order the customer accepted, with its details', async ({ page, request }) => {
+  test('a configuration added on the quote is on the order the customer accepted, with its details', async ({ browser, page, request }) => {
     test.setTimeout(360_000)
     const token = await getAuthToken(request, 'admin')
     test.skip(!(await isChannelSeedingAvailable(request, token)), 'OM_ENABLE_TEST_CHANNEL_SEEDING is not enabled, so the quote cannot be sent.')
@@ -44,7 +44,10 @@ test.describe('TC-PCFG-044: quote -> configure -> add -> send -> accept -> the o
       await page.waitForURL((url) => url.pathname.endsWith(`/sales/quotes/${fixture.quoteId}`), { timeout: 90_000, waitUntil: 'domcontentloaded' })
       const snapshotId = new URL(page.url()).searchParams.get('configuredLine') ?? ''
       expect(snapshotId, 'the quote page highlights the added configuration').toMatch(/^[0-9a-f-]{36}$/)
-      expect(configuredLines(await documentLines(request, token, 'quote', fixture.quoteId))).toHaveLength(1)
+      const quoteLines = configuredLines(await documentLines(request, token, 'quote', fixture.quoteId))
+      expect(quoteLines).toHaveLength(1)
+      const summary = String(lineField(quoteLines[0], 'description') ?? '')
+      expect(summary, 'finalise writes the configuration summary as the line description').toContain('Size: Large')
 
       // Sending emails the raw acceptance token; the test stores a known one instead, as TC-SALES-039 does.
       const sent = await apiRequest(request, 'POST', '/api/sales/quotes/send', { token, data: { quoteId: fixture.quoteId, validForDays: 14 } })
@@ -56,7 +59,20 @@ test.describe('TC-PCFG-044: quote -> configure -> add -> send -> accept -> the o
         expect(result.rowCount).toBe(1)
       })
       const origin = appOrigin()
-      const accepted = await request.post(`${new URL(process.env.BASE_URL || origin).origin}/api/sales/quotes/accept`, {
+      const baseOrigin = new URL(process.env.BASE_URL || origin).origin
+
+      // The customer sees the configured line, with its configuration summary, on the public quote page without signing in.
+      const customer = await browser.newContext()
+      try {
+        const publicPage = await customer.newPage()
+        await publicPage.goto(`${baseOrigin}/quote/${encodeURIComponent(acceptanceToken)}`, { waitUntil: 'domcontentloaded' })
+        await expect(publicPage.getByText(fixture.modelTitle, { exact: true })).toBeVisible({ timeout: 90_000 })
+        await expect(publicPage.getByText(summary, { exact: true })).toBeVisible()
+      } finally {
+        await customer.close()
+      }
+
+      const accepted = await request.post(`${baseOrigin}/api/sales/quotes/accept`, {
         data: { token: acceptanceToken },
         headers: { 'Content-Type': 'application/json', Origin: origin },
       })

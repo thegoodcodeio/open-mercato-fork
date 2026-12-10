@@ -3,7 +3,8 @@ import { login } from '@open-mercato/core/helpers/integration/auth'
 import { getAuthToken } from '@open-mercato/core/helpers/integration/api'
 import { getTokenContext } from '@open-mercato/core/helpers/integration/generalFixtures'
 import { createFrameFixture, finaliseFrame, openQuoteConfigurations, signInWithToken } from './helpers/configuratorUi'
-import { createTaxRate, documentLines, lineField, type SalesLine } from './helpers/finalise'
+import { createTaxRate, documentLines, lineField, readQuoteRecord, type SalesLine } from './helpers/finalise'
+import { updateLine } from './helpers/copies'
 import { Cleanup } from './helpers/sessions'
 import { createUserWithFeatures, deleteScopedUser, type ScopedUser } from './helpers/users'
 
@@ -102,6 +103,18 @@ test.describe('TC-PCFG-048: edit a configured line from the Configurations tab',
     try {
       const fixture = await createFrameFixture(request, token, cleanup, '048r')
       const added = await finaliseFrame(request, token, cleanup, fixture)
+      const taxRateId = await createTaxRate(request, token, cleanup, 17)
+      const quote = await readQuoteRecord(request, token, fixture.quoteId)
+      const taxed = await updateLine(
+        request,
+        token,
+        { quoteId: fixture.quoteId, lineId: added.quoteLineId, taxRateId },
+        String(quote?.updated_at ?? quote?.updatedAt ?? ''),
+      )
+      expect(taxed.status(), `admin sets the tax rate: ${await taxed.text()}`).toBe(200)
+      const before = await configuredLine(request, token, fixture.quoteId, added.quoteLineId)
+      expect(Number(lineField(before, 'taxRate'))).toBe(17)
+      expect(Number(lineField(before, 'totalGrossAmount'))).toBe(117)
       rep = await createUserWithFeatures(request, superadminToken, '048-rep', [
         'product_configurator.snapshots.view',
         'product_configurator.sessions.manage',
@@ -127,6 +140,9 @@ test.describe('TC-PCFG-048: edit a configured line from the Configurations tab',
       await expect
         .poll(async () => lineField(await configuredLine(request, token, fixture.quoteId, added.quoteLineId), 'name'), { timeout: 30_000 })
         .toBe('Frame (rep)')
+      const after = await configuredLine(request, token, fixture.quoteId, added.quoteLineId)
+      expect(Number(lineField(after, 'taxRate'))).toBe(17)
+      expect(Number(lineField(after, 'totalGrossAmount'))).toBe(117)
       expect(taxRateRequests).toEqual([])
     } finally {
       await deleteScopedUser(request, superadminToken, rep).catch(() => undefined)
