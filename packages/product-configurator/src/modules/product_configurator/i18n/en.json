@@ -45,6 +45,8 @@
   "product_configurator.validation.codes.fixed_point_not_reached": "Rules {{ruleIds}} keep changing {{featureKeys}} and never settle.",
   "product_configurator.validation.codes.formula_cycle": "Formulas {{formulaKeys}} depend on each other.",
   "product_configurator.validation.codes.limit_exceeded": "{{path}} has more than {{limit}} items.",
+  "product_configurator.validation.codes.lookup_default_invalid": "Rule {{ruleId}} would set {{featureKey}} to {{value}} (row {{match}} of {{lookupKey}}), which {{featureKey}} does not accept.",
+  "product_configurator.validation.codes.lookup_default_not_permitted": "The default {{value}} of row {{match}} in {{lookupKey}} is not one of the row's permitted values.",
   "product_configurator.validation.codes.lookup_keyed_by_mismatch": "{{ownerKey}} reads lookup {{lookupKey}} by {{keyedBy}}, but the lookup is keyed by {{expected}}.",
   "product_configurator.validation.codes.lookup_kind_mismatch": "{{ownerKey}} needs a {{expected}} lookup, but {{lookupKey}} is a different kind.",
   "product_configurator.validation.codes.lookup_row_missing": "Lookup {{lookupKey}} has no row for {{featureKey}} = {{value}}.",

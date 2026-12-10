@@ -45,6 +45,8 @@
   "product_configurator.validation.codes.fixed_point_not_reached": "Die Regeln {{ruleIds}} ändern {{featureKeys}} immer wieder und kommen nicht zur Ruhe.",
   "product_configurator.validation.codes.formula_cycle": "Die Formeln {{formulaKeys}} hängen voneinander ab.",
   "product_configurator.validation.codes.limit_exceeded": "{{path}} hat mehr als {{limit}} Einträge.",
+  "product_configurator.validation.codes.lookup_default_invalid": "Regel {{ruleId}} würde {{featureKey}} auf {{value}} setzen (Zeile {{match}} von {{lookupKey}}), aber {{featureKey}} akzeptiert diesen Wert nicht.",
+  "product_configurator.validation.codes.lookup_default_not_permitted": "Der Standardwert {{value}} der Zeile {{match}} in {{lookupKey}} ist keiner der zulässigen Werte dieser Zeile.",
   "product_configurator.validation.codes.lookup_keyed_by_mismatch": "{{ownerKey}} liest die Nachschlagetabelle {{lookupKey}} über {{keyedBy}}, sie ist aber nach {{expected}} geschlüsselt.",
   "product_configurator.validation.codes.lookup_kind_mismatch": "{{ownerKey}} benötigt eine Nachschlagetabelle vom Typ {{expected}}, aber {{lookupKey}} hat einen anderen Typ.",
   "product_configurator.validation.codes.lookup_row_missing": "Die Nachschlagetabelle {{lookupKey}} hat keine Zeile für {{featureKey}} = {{value}}.",

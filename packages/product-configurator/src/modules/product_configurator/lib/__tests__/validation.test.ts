@@ -310,6 +310,55 @@ describe('validateForPublication', () => {
         ['default_valid', 'default_off_step', { featureKey: 'width', value: 2.3, step: 0.5 }],
       ])
     })
+
+    it('accepts lookup defaults that the evaluator coerces for boolean and number targets', async () => {
+      const report = await validate((input) => {
+        input.lookups.push(
+          {
+            kind: 'permitted',
+            key: 'remote_by_motor',
+            keyedBy: 'motor',
+            rows: [
+              { match: 'standard', values: ['true', 'false'], default: 'true' },
+              { match: 'heavy', values: ['false'], default: 'false' },
+            ],
+          },
+          {
+            kind: 'permitted',
+            key: 'length_by_motor',
+            keyedBy: 'motor',
+            rows: [
+              { match: 'standard', values: ['2'], default: '2' },
+              { match: 'heavy', values: ['4'], default: '4' },
+            ],
+          },
+        )
+        input.rules = [
+          { ...rule('R', 'force', 'Remote follows the motor'), action: { kind: 'lookup_default', featureKey: 'remote', lookupKey: 'remote_by_motor', keyedBy: 'motor' } },
+          { ...rule('L', 'force', 'Length follows the motor', 2), action: { kind: 'lookup_default', featureKey: 'length', lookupKey: 'length_by_motor', keyedBy: 'motor' } },
+        ]
+      })
+      expect(report.issues.filter((issue) => issue.check === 'default_valid')).toEqual([])
+    })
+
+    it('reports a permitted row default outside its values and a lookup default its target does not accept', async () => {
+      const report = await validate((input) => {
+        const seals = input.lookups.find((entry) => entry.key === 'seals_by_motor')
+        if (seals?.kind !== 'permitted') throw new Error('fixture has no permitted lookup seals_by_motor')
+        seals.rows[0] = { match: 'standard', values: ['epdm', 'nitrile'], default: 'nitrile' }
+        seals.rows[1] = { match: 'heavy', values: ['viton', 'ptfe'], default: 'epdm' }
+        input.rules = [
+          {
+            ...rule('D', 'force', 'Seal follows the motor'),
+            action: { kind: 'lookup_default', featureKey: 'seal', lookupKey: 'seals_by_motor', keyedBy: 'motor' },
+          },
+        ]
+      })
+      expect(report.issues.filter((issue) => issue.check === 'default_valid').map((issue) => [issue.code, issue.params])).toEqual([
+        ['lookup_default_not_permitted', { lookupKey: 'seals_by_motor', match: 'heavy', value: 'epdm' }],
+        ['lookup_default_invalid', { ruleId: 'D', lookupKey: 'seals_by_motor', match: 'standard', featureKey: 'seal', value: 'nitrile' }],
+      ])
+    })
   })
 
   describe('surcharge_binding', () => {
@@ -362,6 +411,23 @@ describe('validateForPublication', () => {
         ['placeholder_reference', 'placeholder_line_not_allowed', { ruleId: 'S', token: '{line.pipe_extra.total}', bomId: 'pipe_extra' }],
         ['placeholder_reference', 'unknown_bom_line', { ruleId: 'S', token: '{line.ghost.total}', bomId: 'ghost' }],
       ])
+    })
+
+    it('reports a placeholder that is never closed', async () => {
+      const report = await validate((input) => {
+        input.rules = [rule('E', 'error', 'Weight {formula.weight and {feature.motor} {lookup.motor_weight')]
+      })
+      expect(report.issues.map((issue) => [issue.check, issue.code, issue.params])).toEqual([
+        ['placeholder_reference', 'placeholder_malformed', { ruleId: 'E', token: '{formula.weight and ' }],
+        ['placeholder_reference', 'placeholder_malformed', { ruleId: 'E', token: '{lookup.motor_weight' }],
+      ])
+    })
+
+    it('keeps braces that do not start a placeholder', async () => {
+      const report = await validate((input) => {
+        input.rules = [rule('W', 'warning', 'Use {size} or {formula.weight}')]
+      })
+      expect(report.ok).toBe(true)
     })
   })
 })
