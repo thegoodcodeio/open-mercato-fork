@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { ConfigurationSnapshot } from '../data/entities'
 import type { ConfigurationDefinition, SelectionValue } from '../data/validators'
 import { renderMessage } from './messages'
@@ -104,15 +105,18 @@ function warningRows(
   })
 }
 
+const snapshotIdSchema = z.string().uuid()
+
 /**
  * Line facts per snapshot id from the lines of one document: the first line whose marker references
- * the snapshot is the one that carries it.
+ * the snapshot is the one that carries it. A marker whose snapshot id is not a uuid references no
+ * snapshot; it is skipped so the id never reaches a uuid column filter.
  */
 export function linesBySnapshot(lines: StoredLine[]): Map<string, StoredLine> {
   const carried = new Map<string, StoredLine>()
   for (const line of lines) {
     const snapshotId = readConfigurationMarker(line.configuration)?.snapshotId
-    if (snapshotId && !carried.has(snapshotId)) carried.set(snapshotId, line)
+    if (snapshotId && snapshotIdSchema.safeParse(snapshotId).success && !carried.has(snapshotId)) carried.set(snapshotId, line)
   }
   return carried
 }

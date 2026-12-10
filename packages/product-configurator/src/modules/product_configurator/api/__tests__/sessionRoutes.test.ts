@@ -272,7 +272,7 @@ describe('GET /sessions', () => {
     const migration = { fromVersion: { id: VERSION_ID, version: 1 }, toVersion: { id: VERSION_ID, version: 2 }, kept: [], dropped: [], reset: [] }
     findOneWithDecryptionMock.mockImplementation(async (_em: unknown, entity: unknown) =>
       entity === ConfigurationSnapshot
-        ? Object.assign(new ConfigurationSnapshot(), { id: SNAPSHOT_ID, quoteLineId: LINE_ID })
+        ? Object.assign(new ConfigurationSnapshot(), { id: SNAPSHOT_ID, quoteId: QUOTE_ID, quoteLineId: LINE_ID })
         : Object.assign(storedSession(), { mode: 'duplicate', sourceSnapshotId: SNAPSHOT_ID, migration }),
     )
     findWithDecryptionMock.mockResolvedValue([])
@@ -286,6 +286,10 @@ describe('GET /sessions', () => {
     const present = await getSessions(getRequest(`/sessions?id=${SESSION_ID}`))
     await expect(present.json()).resolves.toMatchObject({ mode: 'duplicate', sourceSnapshotId: SNAPSHOT_ID, sourceLineName: 'Pump, blue', migration })
     expect(findOneWithDecryptionMock.mock.calls[1][2]).toEqual({ id: SNAPSHOT_ID, tenantId: TENANT_ID, organizationId: ORG_ID })
+    expect(queryMock).toHaveBeenCalledWith(
+      'sales:sales_quote_line',
+      expect.objectContaining({ tenantId: TENANT_ID, organizationId: ORG_ID, filters: { id: { $in: [LINE_ID] }, quote_id: { $eq: QUOTE_ID } } }),
+    )
 
     lines.length = 0
     const removed = await getSessions(getRequest(`/sessions?id=${SESSION_ID}`))

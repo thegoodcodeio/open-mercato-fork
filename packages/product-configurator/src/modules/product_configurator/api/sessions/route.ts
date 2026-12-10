@@ -15,7 +15,7 @@ import {
 } from '../../data/validators'
 import { findSession, sessionNotFound, SESSION_RESOURCE_KIND, type ModelScope } from '../../commands/shared'
 import type { SessionOpenResult } from '../../commands/sessions'
-import { assertFeatures, readQuoteHeader, readStoredLines, readUserDisplayNames, SESSION_FEATURES } from '../../lib/quoteAccess'
+import { assertFeatures, readDocumentLinesByIds, readQuoteHeader, readUserDisplayNames, SESSION_FEATURES } from '../../lib/quoteAccess'
 import { readJsonObject, resolveRouteContext, routeErrorResponse, type RouteContext } from '../helpers'
 import { errorResponseSchema, opaqueDefinitionSchema, productConfiguratorTag } from '../openapi'
 
@@ -65,12 +65,12 @@ async function readSourceLineName(context: RouteContext, em: EntityManager, sour
     em,
     ConfigurationSnapshot,
     { id: sourceSnapshotId, tenantId: scope.tenantId, organizationId: scope.organizationId },
-    { fields: ['id', 'quoteLineId'] },
+    { fields: ['id', 'quoteId', 'quoteLineId'] },
     scope,
   )
   if (!snapshot?.quoteLineId) return null
-  const lines = await readStoredLines(ctx.container, 'quote', [snapshot.quoteLineId], scope.tenantId)
-  return lines.get(snapshot.quoteLineId)?.name ?? null
+  const [line] = await readDocumentLinesByIds(ctx.container, 'quote', snapshot.quoteId, [snapshot.quoteLineId], scope)
+  return line?.name ?? null
 }
 
 async function readSessionDetail(context: RouteContext, em: EntityManager, id: string): Promise<Response> {
