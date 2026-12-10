@@ -50,7 +50,7 @@ test.describe('TC-PCFG-043: snapshot routes', () => {
         modelVersion: { version: 1 },
         summary: fixture.evaluation.summary,
         selectionRows: [{ label: 'Size', value: 'Large' }],
-        netPrice: '100.0000',
+        netPrice: '100.00',
         currencyCode: 'EUR',
         hash: fixture.evaluation.hash,
       })
