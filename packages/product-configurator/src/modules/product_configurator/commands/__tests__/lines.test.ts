@@ -205,6 +205,18 @@ describe('product_configurator.lines.update', () => {
     expect(body).not.toHaveProperty('taxRateId')
   })
 
+  it('reads the line by id within the quote, the tenant and the selected organization', async () => {
+    await handler().execute({ quoteId: QUOTE_ID, lineId: LINE_ID, name: 'x' }, makeCtx())
+    expect(queryMock).toHaveBeenCalledWith(
+      'sales:sales_quote_line',
+      expect.objectContaining({
+        tenantId: TENANT_ID,
+        organizationId: ORG_ID,
+        filters: { id: { $in: [LINE_ID] }, quote_id: { $eq: QUOTE_ID } },
+      }),
+    )
+  })
+
   it('refuses a plain line, a line of another quote, an unknown tax rate and a quote that is gone', async () => {
     tables['sales:sales_quote_line'] = [storedLineRow({ configuration: null })]
     await expect(handler().execute({ quoteId: QUOTE_ID, lineId: LINE_ID, name: 'x' }, makeCtx())).rejects.toMatchObject({

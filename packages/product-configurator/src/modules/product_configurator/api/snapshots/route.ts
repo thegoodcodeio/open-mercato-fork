@@ -164,9 +164,13 @@ async function readQuoteSnapshots(context: RouteContext, em: EntityManager, quot
 async function findCarrier(context: RouteContext, snapshot: ConfigurationSnapshot): Promise<StoredLine | null> {
   const { ctx, scope } = context
   if (snapshot.quoteLineId) {
-    const quoteLine = (await readStoredLines(ctx.container, 'quote', [snapshot.quoteLineId], scope.tenantId)).get(snapshot.quoteLineId)
+    const quoteLine = (await readStoredLines(ctx.container, 'quote', [snapshot.quoteLineId], scope.tenantId, scope.organizationId)).get(
+      snapshot.quoteLineId,
+    )
     if (quoteLine) return quoteLine
-    const orderLine = (await readStoredLines(ctx.container, 'order', [snapshot.quoteLineId], scope.tenantId)).get(snapshot.quoteLineId)
+    const orderLine = (await readStoredLines(ctx.container, 'order', [snapshot.quoteLineId], scope.tenantId, scope.organizationId)).get(
+      snapshot.quoteLineId,
+    )
     return orderLine && linesBySnapshot([orderLine]).has(snapshot.id) ? orderLine : null
   }
   const onQuote = await findLineCarryingSnapshot(ctx.container, 'quote', snapshot.quoteId, snapshot.id, scope)

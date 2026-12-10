@@ -7,9 +7,9 @@ import {
   assertFeatures,
   LINE_UPDATE_FEATURES,
   readConfigurationMarker,
+  readDocumentLinesByIds,
   readQuoteHeader,
   readQuoteLineDetails,
-  readStoredLines,
   readTaxRate,
   type QuoteLineDetails,
   type StoredLine,
@@ -106,7 +106,7 @@ const updateLineCommand: CommandHandler<LineUpdateInput, LineUpdateResult> = {
     const scope = await resolveSessionScope(ctx)
     await assertFeatures(ctx, LINE_UPDATE_FEATURES, scope)
     if (!(await readQuoteHeader(ctx.container, input.quoteId, scope))) throw await quoteNotFound()
-    const stored = (await readStoredLines(ctx.container, 'quote', [input.lineId], scope.tenantId)).get(input.lineId)
+    const [stored] = await readDocumentLinesByIds(ctx.container, 'quote', input.quoteId, [input.lineId], scope)
     if (!stored || stored.parentId !== input.quoteId) throw await lineNotFound()
     if (!readConfigurationMarker(stored.configuration)) throw await notAConfiguredLine()
 

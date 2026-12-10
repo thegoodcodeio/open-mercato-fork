@@ -460,14 +460,15 @@ export async function findLineCarryingSnapshot(
 }
 
 /**
- * Lines by id within the tenant, for the configured line guard. The organization is not narrowed on
- * purpose: a body naming another organization must not hide a configured line from the guard.
+ * Lines by id within the tenant, narrowed to `organizationId` when given. The configured line guard
+ * passes none on purpose: a body naming another organization must not hide a configured line from it.
  */
 export async function readStoredLines(
   container: ServiceResolver,
   kind: DocumentKind,
   ids: string[],
   tenantId: string,
+  organizationId?: string,
 ): Promise<Map<string, StoredLine>> {
   const lines = new Map<string, StoredLine>()
   const uniqueIds = Array.from(new Set(ids))
@@ -476,6 +477,7 @@ export async function readStoredLines(
     const chunk = uniqueIds.slice(start, start + READ_PAGE_SIZE)
     const result = await queryEngine.query<LineRow>(salesEntityId(lineEntity(kind)), {
       tenantId,
+      ...(organizationId ? { organizationId } : {}),
       filters: { id: { $in: chunk } },
       fields: [...LINE_FIELDS, parentColumn(kind)],
       page: { page: 1, pageSize: chunk.length },

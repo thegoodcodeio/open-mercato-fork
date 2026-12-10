@@ -100,14 +100,24 @@ describe('buildSnapshotReadModel', () => {
 })
 
 describe('linesBySnapshot', () => {
+  const SNAPSHOT = '44444444-4444-4444-8444-444444444444'
+  const line = (id: string, configuration: Record<string, unknown> | null) => ({ id, configuration }) as unknown as StoredLine
+
   it('maps each snapshot to the first line carrying its marker', () => {
-    const line = (id: string, configuration: Record<string, unknown> | null) => ({ id, configuration }) as unknown as StoredLine
     const carried = linesBySnapshot([
       line('a', null),
-      line('b', { productConfigurator: { snapshotId: 's-1' } }),
-      line('c', { productConfigurator: { snapshotId: 's-1' } }),
+      line('b', { productConfigurator: { snapshotId: SNAPSHOT } }),
+      line('c', { productConfigurator: { snapshotId: SNAPSHOT } }),
       line('d', { other: true }),
     ])
-    expect([...carried.entries()].map(([snapshotId, entry]) => [snapshotId, entry.id])).toEqual([['s-1', 'b']])
+    expect([...carried.entries()].map(([snapshotId, entry]) => [snapshotId, entry.id])).toEqual([[SNAPSHOT, 'b']])
+  })
+
+  it('skips a marker whose snapshot id is not a uuid', () => {
+    const carried = linesBySnapshot([
+      line('a', { productConfigurator: { snapshotId: 'not-a-uuid' } }),
+      line('b', { productConfigurator: { snapshotId: SNAPSHOT } }),
+    ])
+    expect([...carried.keys()]).toEqual([SNAPSHOT])
   })
 })

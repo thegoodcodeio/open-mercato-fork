@@ -10,7 +10,11 @@ const VERSION_ID = '66666666-6666-4666-8666-666666666666'
 const USER_ID = '77777777-7777-4777-8777-777777777777'
 
 type Row = Record<string, unknown>
-type QueryOptions = { filters: Record<string, { $eq?: string; $in?: string[] }>; page?: { page: number; pageSize: number } }
+type QueryOptions = {
+  organizationId?: string
+  filters: Record<string, { $eq?: string; $in?: string[] }>
+  page?: { page: number; pageSize: number }
+}
 
 const getAuthFromRequestMock = jest.fn()
 const resolveOrganizationScopeMock = jest.fn()
@@ -37,7 +41,9 @@ function matches(row: Row, filters: QueryOptions['filters']): boolean {
 }
 
 const queryMock = jest.fn(async (entity: string, options: QueryOptions) => {
-  const items = (tables[entity] ?? []).filter((row) => matches(row, options.filters))
+  const items = (tables[entity] ?? []).filter(
+    (row) => matches(row, options.filters) && (!options.organizationId || !row.organization_id || row.organization_id === options.organizationId),
+  )
   if (!options.page) return { items }
   const offset = (options.page.page - 1) * options.page.pageSize
   return { items: items.slice(offset, offset + options.page.pageSize) }
@@ -179,6 +185,28 @@ describe('GET /snapshots?id=', () => {
     const response = await get(`id=${SNAPSHOT_ID}`)
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toMatchObject({ quoteLineId: LINE_ID, lineState: 'removed', lineName: null })
+  })
+
+  it('reads the linked quote line and its order counterpart by id within the tenant and the selected organization', async () => {
+    const OTHER_ORG_ID = '00000000-0000-4000-8000-0000000000f1'
+    oneSnapshot(snapshot({ quoteLineId: LINE_ID }))
+    tables['sales:sales_quote_line'] = [{ ...carrierLine('quote_id'), organization_id: OTHER_ORG_ID, name: 'Other organization' }]
+    tables['sales:sales_order_line'] = [{ ...carrierLine('order_id', SNAPSHOT_ID, LINE_ID, ORDER_ID), organization_id: ORG_ID, name: 'Ordered pump' }]
+
+    const onOrder = await get(`id=${SNAPSHOT_ID}`)
+    expect(onOrder.status).toBe(200)
+    await expect(onOrder.json()).resolves.toMatchObject({ lineState: 'present', lineName: 'Ordered pump' })
+    for (const entity of ['sales:sales_quote_line', 'sales:sales_order_line']) {
+      expect(queryMock).toHaveBeenCalledWith(
+        entity,
+        expect.objectContaining({ tenantId: TENANT_ID, organizationId: ORG_ID, filters: { id: { $in: [LINE_ID] } } }),
+      )
+    }
+
+    tables['sales:sales_order_line'] = [{ ...carrierLine('order_id', SNAPSHOT_ID, LINE_ID, ORDER_ID), organization_id: OTHER_ORG_ID }]
+    const elsewhere = await get(`id=${SNAPSHOT_ID}`)
+    expect(elsewhere.status).toBe(200)
+    await expect(elsewhere.json()).resolves.toMatchObject({ lineState: 'removed', lineName: null })
   })
 
   it('answers 404 for a snapshot outside the selected organization', async () => {
@@ -334,6 +362,21 @@ describe('GET /snapshots?orderId=', () => {
       { tenantId: TENANT_ID, organizationId: ORG_ID },
     )
     expect(queryMock).toHaveBeenCalledWith('sales:sales_order_line', expect.objectContaining({ tenantId: TENANT_ID, organizationId: ORG_ID }))
+  })
+
+  it('ignores a line whose marker snapshot id is not a uuid and lists the valid one', async () => {
+    tables['sales:sales_order_line'] = [
+      carrierLine('order_id', 'not-a-uuid', ORDER_LINE_ID, ORDER_ID),
+      carrierLine('order_id', SNAPSHOT_ID, LINE_ID, ORDER_ID),
+    ]
+    storedSnapshots = [snapshot({ quoteLineId: LINE_ID })]
+
+    const response = await get(`orderId=${ORDER_ID}`)
+
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { items: Array<Record<string, unknown>>; truncated: boolean }
+    expect(body.items.map((item) => [item.id, item.lineId])).toEqual([[SNAPSHOT_ID, LINE_ID]])
+    expect(snapshotFindCalls().map((call) => call.ids)).toEqual([[SNAPSHOT_ID], [SNAPSHOT_ID]])
   })
 
   it('narrows by ids to the snapshots a line of the order carries', async () => {
