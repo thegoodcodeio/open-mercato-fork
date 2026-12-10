@@ -32,7 +32,7 @@ export function SessionHeader({ session, actions }: SessionHeaderProps) {
       }
       entityTypeLabel={t('product_configurator.configurator.header.entityType', 'Configure product')}
       title={session.modelVersion.modelTitle ?? t('product_configurator.configurator.header.untitled', 'Product configuration')}
-      subtitle={parts.join(' · ')}
+      subtitle={parts.join(' — ')}
       actionsContent={actions}
     />
   )

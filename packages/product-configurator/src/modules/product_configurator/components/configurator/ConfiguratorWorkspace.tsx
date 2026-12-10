@@ -194,7 +194,7 @@ export function ConfiguratorWorkspaceView({
       <div className="min-w-0 space-y-4 lg:sticky lg:top-4 lg:self-start">
         <section className="space-y-2 rounded-lg border border-border bg-card p-4" aria-busy={pending} data-testid="configurator-summary">
           <div className="flex items-start justify-between gap-3">
-            <div className={cn(pending && 'opacity-60')}>
+            <div className={cn(pending && 'opacity-50')}>
               <p className="text-xs uppercase text-muted-foreground">{priceLabel}</p>
               <p className="text-2xl font-semibold tabular-nums" data-testid="configurator-net-price">
                 {netPrice ?? '-'}
@@ -239,7 +239,7 @@ export function ConfiguratorWorkspaceView({
           {renderSummaryNotice ? renderSummaryNotice({ ready, evaluation: shown }) : null}
         </section>
         {shown ? (
-          <div className={cn('space-y-4', pending && 'opacity-60')}>
+          <div className={cn('space-y-4', pending && 'opacity-50')}>
             <ConfigurationDetails
               definition={definition}
               evaluation={shown}
@@ -255,7 +255,7 @@ export function ConfiguratorWorkspaceView({
           className="fixed inset-x-0 bottom-0 z-sticky flex items-center justify-between gap-3 border-t border-border bg-background px-4 py-3 lg:hidden"
           data-testid="configurator-bottom-bar"
         >
-          <div className={cn('min-w-0', pending && 'opacity-60')}>
+          <div className={cn('min-w-0', pending && 'opacity-50')}>
             <p className="truncate text-xs text-muted-foreground">{priceLabel}</p>
             <p className="text-lg font-semibold tabular-nums">{netPrice ?? '-'}</p>
           </div>

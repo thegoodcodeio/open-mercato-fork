@@ -295,14 +295,14 @@ export function QuoteConfigurationsTab({ quoteId, currencyCode }: QuoteConfigura
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground">{snapshot.summary}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {[
-                          snapshot.modelVersion.version !== null ? t('product_configurator.quoteTab.version', 'v{version}', { version: snapshot.modelVersion.version }) : null,
-                          dateTime(snapshot.createdAt),
-                          snapshot.lineState === 'removed' ? t('product_configurator.quoteTab.lineRemovedHint', 'the line was deleted in Items') : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                        {snapshot.modelVersion.version !== null ? (
+                          <span>{t('product_configurator.quoteTab.version', 'v{version}', { version: snapshot.modelVersion.version })}</span>
+                        ) : null}
+                        <span>{dateTime(snapshot.createdAt)}</span>
+                        {snapshot.lineState === 'removed' ? (
+                          <span>{t('product_configurator.quoteTab.lineRemovedHint', 'the line was deleted in Items')}</span>
+                        ) : null}
                       </p>
                       <Link href={snapshotHref(snapshot.id, quoteId)} className="inline-block text-sm text-primary underline-offset-4 hover:underline">
                         {t('product_configurator.snapshot.pageTitle', 'Configuration details')}
@@ -344,7 +344,7 @@ export function QuoteConfigurationsTab({ quoteId, currencyCode }: QuoteConfigura
                   <p className="text-sm font-medium">
                     {session.modelVersion.modelTitle ?? t('product_configurator.configurator.header.untitled', 'Product configuration')}
                     {session.modelVersion.version !== null ? (
-                      <span className="text-muted-foreground"> · {t('product_configurator.quoteTab.version', 'v{version}', { version: session.modelVersion.version })}</span>
+                      <span className="ml-2 text-muted-foreground">{t('product_configurator.quoteTab.version', 'v{version}', { version: session.modelVersion.version })}</span>
                     ) : null}
                   </p>
                   <p className="text-xs text-muted-foreground">

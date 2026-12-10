@@ -100,7 +100,7 @@ export function FeatureField({ definition, feature, value, allowedValues, forced
                 onKeyDown={(event) => onArrowKey(event, index)}
                 aria-disabled={state.blocked || undefined}
                 aria-describedby={state.reasonId}
-                className={cn(state.blocked && 'text-muted-foreground line-through opacity-60')}
+                className={cn(state.blocked && 'text-muted-foreground line-through opacity-50')}
                 data-testid={`configurator-option-${feature.key}-${option.value}`}
               >
                 {swatches && option.swatch ? (
