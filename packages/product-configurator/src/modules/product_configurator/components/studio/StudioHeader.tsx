@@ -141,7 +141,7 @@ export function StudioHeader({
           </p>
           {canViewCatalog ? null : (
             <p className="text-sm text-muted-foreground">
-              {t('product_configurator.studio.header.catalogViewRequired', 'Validate and Publish need the catalog.products.view feature.')}
+              {t('product_configurator.studio.header.catalogViewRequired', 'Validate and Publish need permission to view catalog products.')}
             </p>
           )}
         </div>

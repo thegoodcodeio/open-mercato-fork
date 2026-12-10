@@ -3,6 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
+import { useOrganizationScopeVersion } from '@open-mercato/shared/lib/frontend/useOrganizationScope'
 import { useConfirmDialog } from '@open-mercato/ui/backend/confirm-dialog'
 import { Alert, AlertDescription, AlertTitle } from '@open-mercato/ui/primitives/alert'
 import { Button } from '@open-mercato/ui/primitives/button'
@@ -58,6 +59,20 @@ export function StudioWorkspace({ initialDetail, reload }: StudioWorkspaceProps)
     [confirm, t],
   )
   useUnsavedChangesGuard(dirty || localDirty, confirmLeave)
+
+  const scopeVersion = useOrganizationScopeVersion()
+  const loadedScopeVersion = React.useRef(scopeVersion)
+  const scopeRefreshPending = React.useRef(false)
+  const { requestScopeRefresh, busy } = actions
+  React.useEffect(() => {
+    if (scopeVersion !== loadedScopeVersion.current) {
+      loadedScopeVersion.current = scopeVersion
+      scopeRefreshPending.current = true
+    }
+    if (!scopeRefreshPending.current || busy !== null) return
+    scopeRefreshPending.current = false
+    requestScopeRefresh()
+  }, [scopeVersion, busy, requestScopeRefresh])
 
   const onPendingJsonChange = React.useCallback((text: string | null) => {
     pendingJsonRef.current = text
@@ -152,10 +167,15 @@ export function StudioWorkspace({ initialDetail, reload }: StudioWorkspaceProps)
         >
           <AlertTitle>{t('product_configurator.studio.notFound', 'Configuration model not found')}</AlertTitle>
           <AlertDescription>
-            {t(
-              'product_configurator.studio.missing.text',
-              'Someone deleted this model after you opened it, so the draft cannot be saved. Copy your draft to keep your work.',
-            )}
+            {actions.missingReason === 'otherOrganization'
+              ? t(
+                  'product_configurator.studio.missing.otherOrganization',
+                  'This model belongs to another organization. Select its organization again to keep working, or copy your draft.',
+                )
+              : t(
+                  'product_configurator.studio.missing.text',
+                  'Someone deleted this model after you opened it, so the draft cannot be saved. Copy your draft to keep your work.',
+                )}
           </AlertDescription>
         </Alert>
       ) : state.conflict ? (

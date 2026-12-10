@@ -209,6 +209,7 @@ describe('RulesTab', () => {
     fireEvent.change(editor.getByLabelText('Id'), { target: { value: 'long_pipe' } })
     fireEvent.click(editor.getByRole('button', { name: 'Feature value' }))
     expect(within(screen.getByTestId('rule-feature-keys')).getByText('Motor (motor)')).toBeTruthy()
+    expect(screen.getByLabelText('Fields highlighted for the rep', { selector: 'input' })).toBeTruthy()
     fireEvent.change(editor.getByLabelText('Message'), { target: { value: 'Check the pipe.' } })
     fireEvent.keyDown(editor.getByLabelText('Message'), { key: 'Enter', ctrlKey: true })
     expect(savedRule(current, 'long_pipe')).toEqual({

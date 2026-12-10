@@ -228,7 +228,7 @@ export function BomTab({
     <div className="space-y-4">
       {canViewCatalog ? null : (
         <p className="text-sm text-muted-foreground">
-          {t('product_configurator.studio.bom.catalogViewRequired', 'Adding a line needs the catalog.products.view feature.')}
+          {t('product_configurator.studio.bom.catalogViewRequired', 'Adding a line needs permission to view catalog products.')}
         </p>
       )}
       <div className="overflow-x-auto">
