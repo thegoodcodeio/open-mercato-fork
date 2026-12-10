@@ -112,7 +112,7 @@ export function SnapshotDetail({ snapshotId }: { snapshotId: string }) {
     t('product_configurator.snapshot.addedAt', 'added to the quote {date}', { date: addedAt }),
   ]
     .filter((part): part is string => Boolean(part))
-    .join(' · ')
+    .join(' — ')
 
   return (
     <div className="space-y-4" data-testid="snapshot-detail">

@@ -163,7 +163,7 @@ describe('SessionWorkspace', () => {
   it('evaluates on the session revision, shows the quote context and adds the result the rep saw', async () => {
     await renderReady()
     expect(call(0)).toEqual({ url: '/api/product_configurator/sessions/evaluate', body: { id: SESSION_ID, revision: 0, selections: {} } })
-    expect(screen.getByTestId('header-subtitle').textContent).toBe('Quote SQ-42 · Acme Farms · Model v3')
+    expect(screen.getByTestId('header-subtitle').textContent).toBe('Quote SQ-42 — Acme Farms — Model v3')
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Net price €1,000.00. 0 messages, 0 blocking.'))
 
     apiCallMock.mockResolvedValueOnce({ ok: true, status: 200, result: { snapshotId: 'snap-1', quoteLineId: 'line-1', hash: 'hash-1', replay: false } })
