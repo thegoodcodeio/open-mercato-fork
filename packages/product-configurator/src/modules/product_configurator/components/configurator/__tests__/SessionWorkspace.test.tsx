@@ -200,7 +200,7 @@ describe('SessionWorkspace', () => {
     it('shows the copy header and marks the reset and dropped choices from the start', async () => {
       await renderReady(copySession())
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Copy of: Pump (farm spec)')
-      expect(screen.getByTestId('header-subtitle').textContent).toBe('Quote SQ-42 · Acme Farms · copied from model v3, now v4')
+      expect(screen.getByTestId('header-subtitle').textContent).toBe('Quote SQ-42 — Acme Farms — copied from model v3, now v4')
       const notice = screen.getByTestId('configurator-migration-notice')
       expect(notice.textContent).toContain('Model v4 changed 2 of the copied choices.')
       expect(notice.textContent).toContain('Hose was removed in v4.')
