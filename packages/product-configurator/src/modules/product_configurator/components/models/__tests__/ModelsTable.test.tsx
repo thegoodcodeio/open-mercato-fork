@@ -218,8 +218,16 @@ describe('ModelsTable', () => {
     expect(screen.getByText('An administrator creates configuration models for catalog products.')).toBeTruthy()
   })
 
-  it('opens the create dialog for a manager', async () => {
+  it('hides create actions from a manager without catalog.products.view, because the dialog needs the product picker', async () => {
     grantedFeatures = ['product_configurator.*']
+    mockList([])
+    render(<ModelsTable />)
+    expect(await screen.findByText('No configuration models yet')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Create model' })).toBeNull()
+  })
+
+  it('opens the create dialog for a manager', async () => {
+    grantedFeatures = ['product_configurator.*', 'catalog.products.view']
     mockList([])
     render(<ModelsTable />)
     await screen.findByText('No configuration models yet')
