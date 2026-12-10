@@ -642,6 +642,20 @@ describe('finaliseSession', () => {
     expect(world.status()).toBe('open')
   })
 
+  it('refuses a result with a catalog price it cannot price exactly (price_precision_unsupported) and writes no line', async () => {
+    const world = new World()
+    world.addSession()
+    world.prepare.mockResolvedValue(
+      prepared({ finalisable: false, errors: [{ code: 'price_precision_unsupported', params: { bomIds: ['part'], skus: ['PART'], unitPrices: ['12.34567'] } }] }),
+    )
+    const failure = await failureOf(finaliseSession(world.deps(), INPUT))
+    expect(failure.code).toBe('not_finalisable')
+    expect(failure.details.result).toMatchObject({ errors: [{ code: 'price_precision_unsupported' }] })
+    expect(world.snapshots.size).toBe(0)
+    expect(world.writes).toHaveLength(0)
+    expect(world.status()).toBe('open')
+  })
+
   it('reopens the session when preparing fails (model deleted, product missing, evaluation errors)', async () => {
     const world = new World()
     world.addSession()

@@ -6,7 +6,7 @@ export type IssueParams = Record<string, IssueParamValue>
 
 export type RuleIssue = { ruleId: string; params: IssueParams }
 
-export type SystemIssueCode = 'option_not_available' | 'no_permitted_values' | 'bom_sku_unmapped' | 'bom_negative_quantity'
+export type SystemIssueCode = 'option_not_available' | 'no_permitted_values' | 'bom_sku_unmapped' | 'bom_negative_quantity' | 'price_precision_unsupported'
 export type SystemIssue = { code: SystemIssueCode; params: IssueParams }
 
 export type StructureError = RuleIssue | SystemIssue
@@ -46,5 +46,7 @@ export type PriceResult = {
   bom: PricedBomLine[]
   skuQuantities: SkuQuantity[]
   netPrice: string
+  errors: StructureError[]
+  finalisable: boolean
   hash: string
 }

@@ -43,8 +43,8 @@ function changesDiscountOrTax(body: Record<string, unknown>, stored: StoredLine)
 type ProtectedField = (typeof PROTECTED_REFERENCE_FIELDS)[number] | (typeof PROTECTED_AMOUNT_FIELDS)[number] | 'configuration'
 
 /**
- * Sales calculates totals with the submitted value and stores it as `numeric(18,4)`, so an amount is
- * unchanged only when it is the same decimal exactly: `1` equals `1.0000`, `1.00004` does not.
+ * Sales calculates totals with the submitted value and stores it as unbounded `numeric`, so an amount
+ * is unchanged only when it is the same decimal exactly: `1` equals `1.0000`, `1.00004` does not.
  */
 function sameAmount(input: unknown, stored: string | null): boolean {
   if (typeof input !== 'string' && typeof input !== 'number') return false

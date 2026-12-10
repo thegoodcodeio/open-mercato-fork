@@ -104,6 +104,18 @@ describe('workspace model', () => {
     ])
   })
 
+  it('explains a catalog price with too many decimals as a blocking error', () => {
+    const messages = workspaceMessages(
+      definition,
+      evaluation({ finalisable: false, errors: [{ code: 'price_precision_unsupported', params: { bomIds: ['pipe'], skus: ['PIPE-M'], unitPrices: ['12.34567'] } }] }),
+      'en',
+      t,
+    )
+    expect(messages.map((message) => [message.severity, message.text])).toEqual([
+      ['error', 'A part has a catalog price with more than 4 decimals. An admin must fix the catalog price.'],
+    ])
+  })
+
   it('words a server error and a lost connection differently', () => {
     expect(failureText(definition, failureFromResponse(500, null), t)).toBe('The server could not process your last change. It was not applied.')
     expect(failureText(definition, { kind: 'transient' }, t)).toBe('Could not reach the server. Your last change was not applied.')

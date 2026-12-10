@@ -106,6 +106,8 @@ function systemIssueText(definition: ConfigurationDefinition, code: string, para
       return t('product_configurator.configurator.issues.bom_sku_unmapped', 'No part is set for {feature} = {value}. An admin must fix the model.', { feature, value })
     case 'bom_negative_quantity':
       return t('product_configurator.configurator.issues.bom_negative_quantity', 'A part quantity is below zero. An admin must fix the model.')
+    case 'price_precision_unsupported':
+      return t('product_configurator.configurator.issues.price_precision_unsupported', 'A part has a catalog price with more than 4 decimals. An admin must fix the catalog price.')
     default:
       return t('product_configurator.configurator.issues.unknown', 'This configuration cannot be added yet.')
   }

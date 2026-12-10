@@ -110,6 +110,33 @@ describe('evaluatePrice', () => {
   })
 })
 
+describe('evaluatePrice: catalog prices with more than 4 decimals', () => {
+  it('keeps a price whose extra decimals are zeros', () => {
+    const result = price(structureOf(partsDefinition([{ id: 'washer', sku: 'WASHER', quantity: 2 }])), { WASHER: '1.250000' })
+    expect(result.errors).toEqual([])
+    expect(result.finalisable).toBe(true)
+    expect(result.netPrice).toBe('2.50')
+  })
+
+  it('adds the blocking error price_precision_unsupported, naming every line and each SKU once, instead of throwing', () => {
+    const structure = structureOf(
+      partsDefinition([
+        { id: 'first', sku: 'FINE', quantity: 1 },
+        { id: 'plain', sku: 'PLAIN', quantity: 1 },
+        { id: 'second', sku: 'FINE', quantity: 2 },
+      ]),
+    )
+    const result = price(structure, { FINE: '12.34567', PLAIN: '10.0000' })
+    expect(result.errors).toEqual([
+      { code: 'price_precision_unsupported', params: { bomIds: ['first', 'second'], skus: ['FINE'], unitPrices: ['12.34567'] } },
+    ])
+    expect(result.finalisable).toBe(false)
+    expect(result.bom.map((line) => line.bomId)).toEqual(['plain'])
+    expect(result.netPrice).toBe('10.00')
+    expect(result.hash).not.toBe(price(structure, { FINE: '12.3456', PLAIN: '10.0000' }).hash)
+  })
+})
+
 describe('evaluatePrice: SKUs named like Object.prototype members', () => {
   it('reports a missing unit price for SKU "constructor" instead of reading an inherited member', () => {
     let caught: unknown
