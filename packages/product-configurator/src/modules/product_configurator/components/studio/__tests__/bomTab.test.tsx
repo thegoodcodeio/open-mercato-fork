@@ -308,7 +308,7 @@ describe('BomTab', () => {
   it('reads no catalog items and offers no new line without catalog.products.view', async () => {
     mockCanViewCatalog = false
     renderTab()
-    expect(screen.getByText('Adding a line needs the catalog.products.view feature.')).toBeTruthy()
+    expect(screen.getByText('Adding a line needs permission to view catalog products.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Add line' }).hasAttribute('disabled')).toBe(true)
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(apiCallMock).not.toHaveBeenCalled()

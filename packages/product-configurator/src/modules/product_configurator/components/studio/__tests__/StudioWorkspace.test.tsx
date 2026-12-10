@@ -7,6 +7,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '@open-mercato/shared/lib/testing/renderWithProviders'
 import { dismissRecordConflict } from '@open-mercato/ui/backend/conflicts'
 import { OPTIMISTIC_LOCK_HEADER_NAME } from '@open-mercato/shared/lib/crud/optimistic-lock-headers'
+import { emitOrganizationScopeChanged } from '@open-mercato/shared/lib/frontend/organizationEvents'
 import { build } from '../../../lib/__tests__/fixtures'
 import enDict from '../../../i18n/en.json'
 import type { StudioTabProps } from '../tabs/types'
@@ -161,6 +162,53 @@ beforeEach(() => {
 })
 
 describe('StudioWorkspace', () => {
+  it('reloads the model when the selected organization changes and recovers after switching back', async () => {
+    await renderStudio()
+    const detailReads = () => apiCallMock.mock.calls.filter(([url]) => String(url).includes(`?id=${MODEL_ID}`)).length
+    act(() => {
+      emitOrganizationScopeChanged({ organizationId: 'org-a', tenantId: 'tenant-1' })
+    })
+    await waitFor(() => expect(screen.queryByTestId('studio-missing-alert')).toBeNull())
+    const before = detailReads()
+
+    apiCallMock.mockImplementation(async (url: string) =>
+      url.includes(`?id=${MODEL_ID}`) ? { ok: false, status: 404, result: null } : { ok: true, status: 200, result: modelPayload() },
+    )
+    act(() => {
+      emitOrganizationScopeChanged({ organizationId: 'org-b', tenantId: 'tenant-1' })
+    })
+    expect(await screen.findByText(/belongs to another organization/)).toBeTruthy()
+    expect(detailReads()).toBe(before + 1)
+
+    apiCallMock.mockImplementation(async () => ({ ok: true, status: 200, result: modelPayload() }))
+    act(() => {
+      emitOrganizationScopeChanged({ organizationId: 'org-a', tenantId: 'tenant-1' })
+    })
+    await waitFor(() => expect(screen.queryByTestId('studio-missing-alert')).toBeNull())
+    expect(button('Publish').disabled).toBe(false)
+  })
+
+  it('waits for a running publish before it reloads for a new organization', async () => {
+    await renderStudio()
+    act(() => {
+      emitOrganizationScopeChanged({ organizationId: 'org-a', tenantId: 'tenant-1' })
+    })
+    await waitFor(() => expect(button('Publish').disabled).toBe(false))
+    let finishPublish: (value: unknown) => void = () => undefined
+    apiCallOrThrowMock.mockImplementation(() => new Promise((resolve) => { finishPublish = resolve }))
+    fireEvent.click(button('Publish'))
+    const detailReads = () => apiCallMock.mock.calls.filter(([url]) => String(url).includes(`?id=${MODEL_ID}`)).length
+    const before = detailReads()
+    act(() => {
+      emitOrganizationScopeChanged({ organizationId: 'org-b', tenantId: 'tenant-1' })
+    })
+    expect(detailReads()).toBe(before)
+    await act(async () => {
+      finishPublish({ ok: true, status: 200, result: { modelVersionId: 'v1', version: 1, hash: 'h', updatedAt: '2026-11-05T12:00:00.000Z' } })
+    })
+    await waitFor(() => expect(detailReads()).toBe(before + 1))
+  })
+
   it('a retried save runs the whole save lifecycle and the next write uses the returned lock token', async () => {
     apiCallOrThrowMock.mockRejectedValueOnce(httpError(423, { error: 'Locked by another user' }))
     await renderStudio()

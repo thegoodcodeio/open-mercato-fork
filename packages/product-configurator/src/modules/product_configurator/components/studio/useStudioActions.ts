@@ -25,6 +25,8 @@ import {
 import { isDraftDirty, type StudioAction, type StudioReloadResult, type StudioState } from './studioState'
 import type { StudioDefinition } from './tabs/types'
 
+export type StudioMissingReason = 'deleted' | 'otherOrganization'
+
 export type StudioBusy = 'save' | 'validate' | 'publish' | 'refresh' | null
 
 type StudioMutationContext = {
@@ -61,7 +63,8 @@ export function useStudioActions({ state, dispatch, reload, confirm, t, pendingJ
   })
   const [busy, setBusy] = React.useState<StudioBusy>(null)
   const [refreshConfirmOpen, setRefreshConfirmOpen] = React.useState(false)
-  const [modelMissing, setModelMissing] = React.useState(false)
+  const [missingReason, setMissingReason] = React.useState<StudioMissingReason | null>(null)
+  const refreshReasonRef = React.useRef<'manual' | 'scope'>('manual')
   const stateRef = React.useRef(state)
   stateRef.current = state
   const localDirtyRef = React.useRef(localDirty)
@@ -84,13 +87,15 @@ export function useStudioActions({ state, dispatch, reload, confirm, t, pendingJ
       if (result.status === 'error') throw new Error(t('product_configurator.studio.flash.refreshFailed', 'Could not load the saved model. Try again.'))
       dismissRecordConflict()
       if (result.status === 'notFound') {
-        setModelMissing(true)
+        setMissingReason(refreshReasonRef.current === 'scope' ? 'otherOrganization' : 'deleted')
         return
       }
+      setMissingReason(null)
       dispatch({ type: 'loaded', detail: result.detail })
     } catch (error) {
       flash(errorText(error, t('product_configurator.studio.flash.refreshFailed', 'Could not load the saved model. Try again.')), 'error')
     } finally {
+      refreshReasonRef.current = 'manual'
       setBusy(null)
     }
   }, [dispatch, reload, t])
@@ -103,6 +108,11 @@ export function useStudioActions({ state, dispatch, reload, confirm, t, pendingJ
     void refresh()
   }, [refresh])
 
+  const requestScopeRefresh = React.useCallback(() => {
+    refreshReasonRef.current = 'scope'
+    requestRefresh()
+  }, [requestRefresh])
+
   /**
    * The studio bar (with "Copy my draft") is the only conflict surface, so the platform bar `useGuardedMutation`
    * shows is dismissed. A save on a deleted model also answers 409, so the model is looked up before blaming another save.
@@ -113,7 +123,7 @@ export function useStudioActions({ state, dispatch, reload, confirm, t, pendingJ
       dismissRecordConflict()
       dispatch({ type: 'conflict' })
       void reload().then((result) => {
-        if (result.status === 'notFound') setModelMissing(true)
+        if (result.status === 'notFound') setMissingReason('deleted')
       })
       return true
     },
@@ -262,10 +272,15 @@ export function useStudioActions({ state, dispatch, reload, confirm, t, pendingJ
     copyDraft,
     refresh,
     requestRefresh,
+    requestScopeRefresh,
     handleConflict,
     refreshConfirmOpen,
-    /** The model was deleted after the studio opened it: only copying the draft is left. */
-    modelMissing,
-    cancelRefresh: React.useCallback(() => setRefreshConfirmOpen(false), []),
+    /** The model was deleted after the studio opened it, or is not in the selected organization: only copying the draft is left. */
+    modelMissing: missingReason !== null,
+    missingReason,
+    cancelRefresh: React.useCallback(() => {
+      refreshReasonRef.current = 'manual'
+      setRefreshConfirmOpen(false)
+    }, []),
   }
 }

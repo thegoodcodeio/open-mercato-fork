@@ -70,6 +70,7 @@ export function RuleEditor({ rule, nextOrder, definition, otherIds, issues, disa
   const error = (field: string) => (errors[field] ? t(errors[field], RULE_ERROR_FALLBACKS[errors[field]]) : undefined)
   const fieldId = (name: string) => `${idPrefix}-${name}`
   const highlightedLabelId = fieldId('highlighted-label')
+  const featureKeysInputId = fieldId('feature-keys')
   const invalidHintId = fieldId('invalid-hint')
   const lineIds = surchargeLineIds(definition, values.effect, rule?.id ?? values.id.trim())
   const featureSuggestions = React.useMemo(
@@ -182,11 +183,12 @@ export function RuleEditor({ rule, nextOrder, definition, otherIds, issues, disa
           onChange={(messageTemplate) => set({ messageTemplate })}
         />
         <div className="space-y-1">
-          <p id={highlightedLabelId} className="text-sm font-medium text-foreground">
+          <label id={highlightedLabelId} htmlFor={featureKeysInputId} className="block text-sm font-medium text-foreground">
             {t('product_configurator.studio.rules.featureKeys', 'Fields highlighted for the rep')}
-          </p>
+          </label>
           <div role="group" aria-labelledby={highlightedLabelId} data-testid="rule-feature-keys">
             <TagsInput
+              id={featureKeysInputId}
               value={values.featureKeys}
               onChange={(featureKeys) => set({ featureKeys, featureKeysEdited: true })}
               suggestions={featureSuggestions}

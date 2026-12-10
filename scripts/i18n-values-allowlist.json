@@ -13,6 +13,24 @@
     "channel_smtp.credentials.fromAddress.placeholder": "no-reply@example.com",
     "channel_smtp.credentials.host.placeholder": "smtp.example.com",
     "gateway_autopay.credentials.hashAlgorithm.options.sha512": "SHA-512",
+    "product_configurator.models.create.fields.currencyPlaceholder": "EUR",
+    "product_configurator.studio.bom.sku": "SKU",
+    "product_configurator.studio.conditions.describe.gt": "{feature} > {value}",
+    "product_configurator.studio.conditions.describe.gte": "{feature} ≥ {value}",
+    "product_configurator.studio.conditions.describe.lt": "{feature} < {value}",
+    "product_configurator.studio.conditions.describe.lte": "{feature} ≤ {value}",
+    "product_configurator.studio.conditions.ops.gt": ">",
+    "product_configurator.studio.conditions.ops.gte": "≥",
+    "product_configurator.studio.conditions.ops.lt": "<",
+    "product_configurator.studio.conditions.ops.lte": "≤",
+    "product_configurator.studio.features.errors.field": "{field}: {message}",
+    "product_configurator.studio.features.swatchPlaceholder": "#RRGGBB",
+    "product_configurator.studio.formulas.kindWithUnit": "{kind}, {unit}",
+    "product_configurator.studio.lookups.rowName": "#{row}",
+    "product_configurator.studio.rules.errors.field": "{field}: {message}",
+    "product_configurator.versions.columns.id": "ID",
+    "product_configurator.versions.columns.sku": "SKU",
+    "product_configurator.versions.fields.hash": "Hash",
     "storage_s3.credentials.accessKeyId.placeholder": "AKIAIOSFODNN7EXAMPLE",
     "storage_s3.credentials.region.placeholder": "eu-central-1",
     "tillio.credentials.timeZone.placeholder": "Europe/Warsaw"
@@ -21,16 +39,47 @@
     "de": {
       "auth.audit.resources.role.fields.name": "Name",
       "auth.audit.resources.user.fields.name": "Name",
-      "data_exit.list.columns.status": "Status"
+      "data_exit.list.columns.status": "Status",
+      "product_configurator.studio.conditions.operator": "Operator",
+      "product_configurator.studio.conditions.text": "Text",
+      "product_configurator.studio.features.label": "Name",
+      "product_configurator.studio.features.max": "Maximum",
+      "product_configurator.studio.features.min": "Minimum",
+      "product_configurator.studio.features.optionLabel": "Option",
+      "product_configurator.studio.features.optionRow": "Option {position}",
+      "product_configurator.studio.formulas.columns.name": "Name",
+      "product_configurator.studio.formulas.label": "Name",
+      "product_configurator.studio.json.label": "Definition (JSON)",
+      "product_configurator.studio.lookups.label": "Name",
+      "product_configurator.studio.report.problem": "Problem",
+      "product_configurator.studio.rules.label": "Name",
+      "product_configurator.versions.fields.version": "Version",
+      "product_configurator.versions.sections.json": "Definition (JSON)",
+      "product_configurator.versions.title": "Version {version}"
     },
     "es": {
       "auth.audit.resources.user.fields.roles": "Roles",
-      "data_exit.common.no": "No"
+      "data_exit.common.no": "No",
+      "product_configurator.studio.conditions.no": "No",
+      "product_configurator.studio.features.types.color": "Color",
+      "product_configurator.studio.rules.id": "Id",
+      "product_configurator.versions.featureTypes.color": "Color",
+      "product_configurator.versions.no": "No"
     },
     "pl": {
       "auth.audit.resources.user.fields.email": "Email",
       "channel_imap.credentials.imapTls.options.starttls": "STARTTLS (port 143)",
-      "channel_imap.credentials.smtpTls.options.starttls": "STARTTLS (port 587)"
+      "channel_imap.credentials.smtpTls.options.starttls": "STARTTLS (port 587)",
+      "product_configurator.studio.conditions.operator": "Operator",
+      "product_configurator.studio.features.min": "Minimum",
+      "product_configurator.studio.problemsCount.one": "{count} problem",
+      "product_configurator.studio.report.problem": "Problem",
+      "product_configurator.studio.rules.id": "Id",
+      "product_configurator.versions.sections.bom": "BOM"
+    },
+    "ko": {
+      "product_configurator.studio.tabs.bom": "BOM",
+      "product_configurator.versions.sections.bom": "BOM"
     }
   }
 }

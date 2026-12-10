@@ -73,7 +73,7 @@ describe('StudioHeader', () => {
   it('disables Validate and Publish and names the missing feature without catalog.products.view', () => {
     mockCanViewCatalog = false
     renderHeader(MODEL)
-    expect(screen.getByText('Validate and Publish need the catalog.products.view feature.')).toBeTruthy()
+    expect(screen.getByText('Validate and Publish need permission to view catalog products.')).toBeTruthy()
     for (const name of ['Validate', 'Publish']) {
       expect(screen.getByRole('button', { name }).hasAttribute('disabled')).toBe(true)
     }

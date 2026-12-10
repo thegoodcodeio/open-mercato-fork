@@ -188,6 +188,7 @@ export function FeaturesTab({
           title={t('product_configurator.studio.features.title', 'Features')}
           columns={columns}
           data={features}
+          stickyActionsColumn
           actions={
             <Button type="button" onClick={() => onSelectKey(STUDIO_NEW_ROW_KEY)} disabled={readOnly}>
               <Plus className="size-4" aria-hidden="true" />
