@@ -12,12 +12,9 @@ export function studioReferenceParts(suffix: string): StudioReferencePart[] {
   }))
 }
 
-type Condition = ConfigurationDefinitionInput['rules'][number]['when'][number]
-
 /**
  * The whole reference telehandler of `lib/referenceModel.ts`, with the test's own SKUs, which TC-PCFG-010 builds
- * through the studio forms. The reference model writes conditions on yes/no features as the text 'true'; the studio
- * writes the boolean `true`, and the evaluator compares both the same way, so they are written as booleans here.
+ * through the studio forms.
  */
 export function buildStudioReferenceDefinition(input: {
   priceKindId: string
@@ -26,17 +23,8 @@ export function buildStudioReferenceDefinition(input: {
 }): ConfigurationDefinitionInput {
   const definition = buildReferenceDefinition({ currencyCode: input.currencyCode, priceKindId: input.priceKindId })
   const fixtureSku = new Map(input.parts.map((part) => [part.sku, part.fixtureSku]))
-  const booleanKeys = new Set(definition.features.filter((feature) => feature.type === 'boolean').map((feature) => feature.key))
-  const normalize = (condition: Condition): Condition =>
-    condition.kind === 'compare' && booleanKeys.has(condition.featureKey) && typeof condition.value === 'string'
-      ? { ...condition, value: condition.value === 'true' }
-      : condition
   return {
     ...definition,
-    features: definition.features.map((feature) =>
-      feature.visibleWhen ? { ...feature, visibleWhen: feature.visibleWhen.map(normalize) } : feature,
-    ),
-    rules: definition.rules.map((rule) => ({ ...rule, when: rule.when.map(normalize) })),
     lookups: definition.lookups.map((lookup) =>
       lookup.kind === 'value'
         ? { ...lookup, rows: lookup.rows.map((row) => (typeof row.value === 'string' ? { ...row, value: fixtureSku.get(row.value) ?? row.value } : row)) }
@@ -45,7 +33,6 @@ export function buildStudioReferenceDefinition(input: {
     bom: definition.bom.map((line) => ({
       ...line,
       ...(line.sku ? { sku: fixtureSku.get(line.sku) ?? line.sku } : {}),
-      when: line.when.map(normalize),
     })),
   }
 }
