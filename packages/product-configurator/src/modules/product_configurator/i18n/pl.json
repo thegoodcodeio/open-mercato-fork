@@ -45,6 +45,8 @@
   "product_configurator.validation.codes.fixed_point_not_reached": "Reguły {{ruleIds}} ciągle zmieniają {{featureKeys}} i nigdy się nie stabilizują.",
   "product_configurator.validation.codes.formula_cycle": "Formuły {{formulaKeys}} zależą od siebie nawzajem.",
   "product_configurator.validation.codes.limit_exceeded": "{{path}} ma więcej niż {{limit}} elementów.",
+  "product_configurator.validation.codes.lookup_default_invalid": "Reguła {{ruleId}} ustawiłaby {{featureKey}} na {{value}} (wiersz {{match}} z {{lookupKey}}), a {{featureKey}} nie przyjmuje tej wartości.",
+  "product_configurator.validation.codes.lookup_default_not_permitted": "Wartość domyślna {{value}} wiersza {{match}} w {{lookupKey}} nie jest jedną z dozwolonych wartości tego wiersza.",
   "product_configurator.validation.codes.lookup_keyed_by_mismatch": "{{ownerKey}} czyta tabelę wyszukiwania {{lookupKey}} według {{keyedBy}}, ale jej kluczem jest {{expected}}.",
   "product_configurator.validation.codes.lookup_kind_mismatch": "{{ownerKey}} wymaga tabeli wyszukiwania typu {{expected}}, ale {{lookupKey}} jest innego typu.",
   "product_configurator.validation.codes.lookup_row_missing": "Tabela wyszukiwania {{lookupKey}} nie ma wiersza dla {{featureKey}} = {{value}}.",

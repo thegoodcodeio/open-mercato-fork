@@ -45,6 +45,8 @@
   "product_configurator.validation.codes.fixed_point_not_reached": "규칙 {{ruleIds}}이(가) {{featureKeys}}을(를) 계속 변경하여 안정되지 않습니다.",
   "product_configurator.validation.codes.formula_cycle": "수식 {{formulaKeys}}이(가) 서로를 참조합니다.",
   "product_configurator.validation.codes.limit_exceeded": "{{path}}의 항목이 {{limit}}개를 초과합니다.",
+  "product_configurator.validation.codes.lookup_default_invalid": "규칙 {{ruleId}}이(가) {{featureKey}}을(를) {{value}}(으)로 설정하려 하지만({{lookupKey}}의 {{match}} 행), {{featureKey}}은(는) 이 값을 허용하지 않습니다.",
+  "product_configurator.validation.codes.lookup_default_not_permitted": "{{lookupKey}}의 {{match}} 행 기본값 {{value}}은(는) 해당 행의 허용 값이 아닙니다.",
   "product_configurator.validation.codes.lookup_keyed_by_mismatch": "{{ownerKey}}이(가) 조회 테이블 {{lookupKey}}을(를) {{keyedBy}}(으)로 읽지만 이 테이블의 키는 {{expected}}입니다.",
   "product_configurator.validation.codes.lookup_kind_mismatch": "{{ownerKey}}에는 {{expected}} 유형의 조회 테이블이 필요하지만 {{lookupKey}}은(는) 다른 유형입니다.",
   "product_configurator.validation.codes.lookup_row_missing": "조회 테이블 {{lookupKey}}에 {{featureKey}} = {{value}}에 대한 행이 없습니다.",

@@ -108,7 +108,7 @@ export function normaliseSelections(index: DefinitionIndex, raw: RawSelections |
   return selections
 }
 
-function coerceValue(feature: Feature, value: SelectionValue): SelectionValue | null {
+export function coerceValue(feature: Feature, value: SelectionValue): SelectionValue | null {
   switch (feature.type) {
     case 'boolean':
       return parseBooleanFromUnknown(value)

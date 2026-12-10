@@ -1,6 +1,6 @@
 import type { Condition, Feature, Lookup } from '../../data/validators'
 import type { DefinitionIndex } from '../evaluator/context'
-import { optionDomain, valueIssue } from '../evaluator/structure'
+import { coerceValue, optionDomain, valueIssue } from '../evaluator/structure'
 import { extractPlaceholders } from '../messages'
 import { expressionReads } from './formulas'
 import type { ValidationIssue, ValidationRef } from './types'
@@ -197,6 +197,42 @@ export function checkDefaults(index: DefinitionIndex): ValidationIssue[] {
   return issues
 }
 
+/**
+ * A permitted row's default must be one of its own values, and a `lookup_default` action must write a value its
+ * target feature accepts; otherwise every evaluation that reaches the row fails with `forced_value_invalid`.
+ */
+export function checkLookupDefaults(index: DefinitionIndex): ValidationIssue[] {
+  const issues: ValidationIssue[] = []
+  for (const lookup of index.definition.lookups) {
+    if (lookup.kind !== 'permitted') continue
+    for (const row of lookup.rows) {
+      if (row.values.includes(row.default)) continue
+      issues.push({
+        check: 'default_valid',
+        code: 'lookup_default_not_permitted',
+        params: { lookupKey: lookup.key, match: row.match, value: row.default },
+        refs: [{ kind: 'lookup', key: lookup.key }],
+      })
+    }
+  }
+  for (const rule of index.definition.rules) {
+    if (rule.action?.kind !== 'lookup_default') continue
+    const target = index.features.get(rule.action.featureKey)
+    const lookup = index.lookups.get(rule.action.lookupKey)
+    if (!target || lookup?.kind !== 'permitted') continue
+    for (const row of lookup.rows) {
+      if (!valueIssue(index, target, coerceValue(target, row.default) ?? row.default)) continue
+      issues.push({
+        check: 'default_valid',
+        code: 'lookup_default_invalid',
+        params: { ruleId: rule.id, lookupKey: lookup.key, match: row.match, featureKey: target.key, value: row.default },
+        refs: [{ kind: 'rule', key: rule.id }, { kind: 'lookup', key: lookup.key }],
+      })
+    }
+  }
+  return issues
+}
+
 export function checkSurchargeBindings(index: DefinitionIndex): ValidationIssue[] {
   const rules = new Map(index.definition.rules.map((rule) => [rule.id, rule]))
   const linesByRule = new Map<string, string[]>()
@@ -232,7 +268,7 @@ export function checkSurchargeBindings(index: DefinitionIndex): ValidationIssue[
   return issues
 }
 
-const PLACEHOLDER_SHAPED = /\{(?:feature|formula|lookup|line)\.[^{}]*\}/g
+const PLACEHOLDER_SHAPED = /\{(?:feature|formula|lookup|line)\.[^{}]*\}?/g
 
 /**
  * Placeholders name existing keys. `{line.<bomId>.total}` is only filled for a surcharge notice of the

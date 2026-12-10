@@ -45,6 +45,8 @@
   "product_configurator.validation.codes.fixed_point_not_reached": "Las reglas {{ruleIds}} cambian {{featureKeys}} una y otra vez y nunca se estabilizan.",
   "product_configurator.validation.codes.formula_cycle": "Las fórmulas {{formulaKeys}} dependen unas de otras.",
   "product_configurator.validation.codes.limit_exceeded": "{{path}} tiene más de {{limit}} elementos.",
+  "product_configurator.validation.codes.lookup_default_invalid": "La regla {{ruleId}} pondría {{featureKey}} en {{value}} (fila {{match}} de {{lookupKey}}), pero {{featureKey}} no acepta ese valor.",
+  "product_configurator.validation.codes.lookup_default_not_permitted": "El valor por defecto {{value}} de la fila {{match}} en {{lookupKey}} no es uno de los valores permitidos de la fila.",
   "product_configurator.validation.codes.lookup_keyed_by_mismatch": "{{ownerKey}} lee la tabla de búsqueda {{lookupKey}} por {{keyedBy}}, pero la tabla usa como clave {{expected}}.",
   "product_configurator.validation.codes.lookup_kind_mismatch": "{{ownerKey}} necesita una tabla de búsqueda de tipo {{expected}}, pero {{lookupKey}} es de otro tipo.",
   "product_configurator.validation.codes.lookup_row_missing": "La tabla de búsqueda {{lookupKey}} no tiene ninguna fila para {{featureKey}} = {{value}}.",
