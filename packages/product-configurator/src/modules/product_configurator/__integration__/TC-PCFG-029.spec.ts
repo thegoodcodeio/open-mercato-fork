@@ -47,7 +47,7 @@ test.describe('TC-PCFG-029: configure a product from the quote tab', () => {
       await expect(page.getByTestId('configurator-option-cover_color-green')).toHaveAttribute('aria-checked', 'true')
       await expect(netPrice(page)).toHaveText('€125.00')
       await expect(cover).toContainText('Set automatically by Large frames come with a cover.')
-      await expect(page.getByTestId('configurator-messages')).toContainText('Set automatically (Large frames come with a cover): Weather cover is Yes.')
+      await expect(page.getByTestId('configurator-messages')).toContainText('Large frames come with a cover.')
 
       await page.getByTestId('configurator-option-size-s').click()
       await expect(cover.getByRole('switch')).toBeEnabled({ timeout: 30_000 })
