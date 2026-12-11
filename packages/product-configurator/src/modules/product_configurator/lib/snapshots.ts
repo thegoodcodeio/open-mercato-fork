@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { ConfigurationSnapshot } from '../data/entities'
 import type { ConfigurationDefinition, SelectionValue } from '../data/validators'
 import { renderMessage } from './messages'
@@ -15,6 +16,7 @@ export type SnapshotReadModel = {
   quoteId: string
   quoteLineId: string | null
   lineState: SnapshotLineState
+  lineId: string | null
   lineName: string | null
   modelTitle: string | null
   modelVersion: { id: string; version: number | null; hash: string }
@@ -30,7 +32,13 @@ export type SnapshotReadModel = {
   createdAt: string
 }
 
-export type SnapshotLineFacts = { state: SnapshotLineState; name: string | null }
+export type SnapshotLineFacts = { state: SnapshotLineState; id: string | null; name: string | null }
+
+export const REMOVED_LINE: SnapshotLineFacts = { state: 'removed', id: null, name: null }
+
+export function presentLine(line: StoredLine): SnapshotLineFacts {
+  return { state: 'present', id: line.id, name: line.name }
+}
 
 function readRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
@@ -97,15 +105,18 @@ function warningRows(
   })
 }
 
+const snapshotIdSchema = z.string().uuid()
+
 /**
  * Line facts per snapshot id from the lines of one document: the first line whose marker references
- * the snapshot is the one that carries it.
+ * the snapshot is the one that carries it. A marker whose snapshot id is not a uuid references no
+ * snapshot; it is skipped so the id never reaches a uuid column filter.
  */
 export function linesBySnapshot(lines: StoredLine[]): Map<string, StoredLine> {
   const carried = new Map<string, StoredLine>()
   for (const line of lines) {
     const snapshotId = readConfigurationMarker(line.configuration)?.snapshotId
-    if (snapshotId && !carried.has(snapshotId)) carried.set(snapshotId, line)
+    if (snapshotId && snapshotIdSchema.safeParse(snapshotId).success && !carried.has(snapshotId)) carried.set(snapshotId, line)
   }
   return carried
 }
@@ -125,6 +136,7 @@ export function buildSnapshotReadModel(input: {
     quoteId: snapshot.quoteId,
     quoteLineId: snapshot.quoteLineId ?? null,
     lineState: input.line.state,
+    lineId: input.line.id,
     lineName: input.line.name,
     modelTitle: input.modelTitle,
     modelVersion: { id: snapshot.modelVersionId, version: input.version, hash: snapshot.modelVersionHash },
