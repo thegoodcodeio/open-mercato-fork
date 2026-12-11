@@ -29,7 +29,7 @@ import {
   type SessionLoad,
 } from './sessionApi'
 
-type SessionConfiguratorProps = { sessionId: string }
+export type SessionConfiguratorProps = { sessionId: string }
 
 /** Configure page island: loads the session, then the workspace for an open session or the state of a finished one. */
 export function SessionConfigurator({ sessionId }: SessionConfiguratorProps) {

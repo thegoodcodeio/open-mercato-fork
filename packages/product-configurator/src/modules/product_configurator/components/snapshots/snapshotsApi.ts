@@ -47,6 +47,17 @@ export class OrganizationRequiredError extends Error {
 
 const errorCodeSchema = z.object({ code: z.string() }).passthrough()
 
+/** The quote is not readable in the selected organization (`quote_not_found`): another organization, or deleted. */
+export class QuoteNotAvailableError extends Error {
+  constructor() {
+    super('[internal] quote_not_available')
+  }
+}
+
+export function isQuoteNotFound(status: number, payload: unknown): boolean {
+  return status === 404 && errorCodeSchema.safeParse(payload).data?.code === 'quote_not_found'
+}
+
 export function isOrganizationRequired(status: number, payload: unknown): boolean {
   return status === 400 && errorCodeSchema.safeParse(payload).data?.code === ORGANIZATION_SCOPE_REQUIRED_ERROR_CODE
 }
