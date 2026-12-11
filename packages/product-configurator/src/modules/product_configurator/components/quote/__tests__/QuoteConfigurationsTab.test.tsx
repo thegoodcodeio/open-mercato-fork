@@ -4,6 +4,7 @@
 import { TextEncoder } from 'node:util'
 import * as React from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { emitOrganizationScopeChanged } from '@open-mercato/shared/lib/frontend/organizationEvents'
 
 Object.assign(globalThis, { TextEncoder })
 Element.prototype.scrollIntoView = jest.fn()
@@ -320,6 +321,23 @@ describe('QuoteConfigurationsTab', () => {
     render(<QuoteConfigurationsTab quoteId={QUOTE_ID} currencyCode="EUR" />)
     expect((await screen.findByTestId('error-message')).textContent).toContain('Could not load the configurations')
     expect(screen.queryByTestId('empty-state')).toBeNull()
+  })
+
+  it('says the quote is not available, without Retry, and shows its configurations once its organization is selected again', async () => {
+    apiCallMock.mockResolvedValue({ ok: false, status: 404, result: { error: 'Quote not found.', code: 'quote_not_found' } })
+    render(<QuoteConfigurationsTab quoteId={QUOTE_ID} currencyCode="EUR" />)
+    const message = await screen.findByTestId('error-message')
+    expect(message.textContent).toBe(
+      'This quote is not available in the selected organization. It may belong to another organization or have been deleted.',
+    )
+    expect(within(message).queryByRole('button')).toBeNull()
+
+    respond({ snapshots: { items: [snapshot('recovered', { lineName: 'Pump after the switch' })] } })
+    act(() => emitOrganizationScopeChanged({ organizationId: 'org-of-the-quote', tenantId: 'tenant-1' }))
+    const row = await screen.findByTestId('quote-configured-line-recovered')
+    expect(row.textContent).toContain('Pump after the switch')
+    expect(screen.queryByTestId('error-message')).toBeNull()
+    expect(screen.queryByText('Loading configurations...')).toBeNull()
   })
 
   it('asks to select one organization, without Retry, while all organizations are selected', async () => {

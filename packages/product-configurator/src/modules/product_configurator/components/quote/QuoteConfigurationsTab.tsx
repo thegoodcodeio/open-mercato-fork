@@ -29,8 +29,10 @@ import {
 } from '../configurator/session/sessionApi'
 import {
   OrganizationRequiredError,
+  QuoteNotAvailableError,
   SNAPSHOTS_API,
   isOrganizationRequired,
+  isQuoteNotFound,
   snapshotHref,
   snapshotListSchema,
   type SnapshotReadModel,
@@ -57,7 +59,12 @@ type TabData = {
   candidates: ModelCandidate[] | null
 }
 
-type TabLoad = { status: 'loading' } | { status: 'error' } | { status: 'organization_required' } | { status: 'ready'; data: TabData }
+type TabLoad =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'organization_required' }
+  | { status: 'not_available' }
+  | { status: 'ready'; data: TabData }
 
 type QuoteTabMutationContext = { formId: string; resourceKind: string; resourceId: string; retryLastMutation: () => Promise<boolean> }
 
@@ -66,6 +73,7 @@ const JSON_HEADERS = { 'content-type': 'application/json' }
 async function readJson(url: string): Promise<unknown> {
   const call = await apiCall<unknown>(url, { cache: 'no-store' })
   if (isOrganizationRequired(call.status, call.result)) throw new OrganizationRequiredError()
+  if (isQuoteNotFound(call.status, call.result)) throw new QuoteNotAvailableError()
   if (!call.ok) throw new Error(`[internal] ${url} answered ${call.status}`)
   return call.result
 }
@@ -121,7 +129,10 @@ export function QuoteConfigurationsTab({ quoteId, currencyCode }: QuoteConfigura
         if (!cancelled) setLoad({ status: 'ready', data })
       },
       (error: unknown) => {
-        if (!cancelled) setLoad({ status: error instanceof OrganizationRequiredError ? 'organization_required' : 'error' })
+        if (cancelled) return
+        if (error instanceof OrganizationRequiredError) setLoad({ status: 'organization_required' })
+        else if (error instanceof QuoteNotAvailableError) setLoad({ status: 'not_available' })
+        else setLoad({ status: 'error' })
       },
     )
     return () => {
@@ -206,6 +217,16 @@ export function QuoteConfigurationsTab({ quoteId, currencyCode }: QuoteConfigura
   if (load.status === 'loading') return <LoadingMessage label={t('product_configurator.quoteTab.loading', 'Loading configurations...')} />
   if (load.status === 'organization_required') {
     return <ErrorMessage label={t('product_configurator.quoteTab.organizationRequired', 'Select one organization in the top bar to configure a product.')} />
+  }
+  if (load.status === 'not_available') {
+    return (
+      <ErrorMessage
+        label={t(
+          'product_configurator.quoteTab.notAvailable',
+          'This quote is not available in the selected organization. It may belong to another organization or have been deleted.',
+        )}
+      />
+    )
   }
   if (load.status === 'error') {
     return (

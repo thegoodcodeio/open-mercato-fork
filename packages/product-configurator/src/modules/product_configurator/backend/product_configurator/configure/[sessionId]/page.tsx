@@ -1,5 +1,5 @@
 import { Page, PageBody } from '@open-mercato/ui/backend/Page'
-import { SessionConfigurator } from '../../../../components/configurator/session/SessionConfigurator'
+import { SessionConfiguratorLoader } from '../../../../components/configurator/session/SessionConfiguratorLoader'
 
 export default function ConfigureProductPage({ params }: { params?: { sessionId?: string } }) {
   const sessionId = params?.sessionId
@@ -7,7 +7,7 @@ export default function ConfigureProductPage({ params }: { params?: { sessionId?
   return (
     <Page>
       <PageBody>
-        <SessionConfigurator sessionId={sessionId} />
+        <SessionConfiguratorLoader sessionId={sessionId} />
       </PageBody>
     </Page>
   )

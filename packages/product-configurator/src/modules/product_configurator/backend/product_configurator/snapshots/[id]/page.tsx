@@ -1,5 +1,5 @@
 import { Page, PageBody } from '@open-mercato/ui/backend/Page'
-import { SnapshotDetail } from '../../../../components/snapshots/SnapshotDetail'
+import { SnapshotDetailLoader } from '../../../../components/snapshots/SnapshotDetailLoader'
 
 export default function ConfigurationDetailsPage({ params }: { params?: { id?: string } }) {
   const id = params?.id
@@ -7,7 +7,7 @@ export default function ConfigurationDetailsPage({ params }: { params?: { id?: s
   return (
     <Page>
       <PageBody>
-        <SnapshotDetail snapshotId={id} />
+        <SnapshotDetailLoader snapshotId={id} />
       </PageBody>
     </Page>
   )
