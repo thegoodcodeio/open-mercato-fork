@@ -12,6 +12,7 @@ import { StatusBadge } from '@open-mercato/ui/primitives/status-badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@open-mercato/ui/primitives/table'
 import { formatCurrency } from '@open-mercato/ui/utils/format'
 import { QUOTES_LIST_HREF, quoteHref } from '../configurator/session/sessionApi'
+import { formatUnitPrice } from '../configurator/workspaceModel'
 import { snapshotLoadFromResponse, snapshotUrl, type SnapshotLoad, type SnapshotRow } from './snapshotsApi'
 
 function Section({ title, testId, children }: { title: string; testId: string; children: React.ReactNode }) {
@@ -183,7 +184,7 @@ export function SnapshotDetail({ snapshotId }: { snapshotId: string }) {
                       <TableCell>{line.label}</TableCell>
                       <TableCell className="text-right tabular-nums">{number(line.quantity)}</TableCell>
                       <TableCell>{line.uom}</TableCell>
-                      <TableCell className="text-right tabular-nums">{money(line.unitPrice)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatUnitPrice(line.unitPrice, snapshot.currencyCode, locale)}</TableCell>
                       <TableCell className="text-right tabular-nums">{money(line.total)}</TableCell>
                     </TableRow>
                   ))}

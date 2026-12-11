@@ -10,7 +10,7 @@ import { formatCurrency } from '@open-mercato/ui/utils/format'
 import type { ConfigurationDefinition } from '../../data/validators'
 import { pluralLabel } from '../studio/pluralLabel'
 import type { WorkspaceEvaluation } from './evaluationSchema'
-import type { WorkspaceMessage } from './workspaceModel'
+import { formatUnitPrice, type WorkspaceMessage } from './workspaceModel'
 
 const SEVERITY_CLASSES: Record<WorkspaceMessage['severity'], string> = {
   error: 'border-status-error-border bg-status-error-bg text-status-error-text',
@@ -96,7 +96,7 @@ export function ConfigurationDetails({ definition, evaluation, messages, onGoToF
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right tabular-nums">{new Intl.NumberFormat(locale).format(Number(line.quantity))}</TableCell>
                   <TableCell>{line.uom}</TableCell>
-                  <TableCell className="whitespace-nowrap text-right tabular-nums">{money(line.unitPrice)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right tabular-nums">{formatUnitPrice(line.unitPrice, evaluation.currencyCode, locale)}</TableCell>
                   <TableCell className="whitespace-nowrap text-right tabular-nums">{money(line.total)}</TableCell>
                 </TableRow>
               ))}
