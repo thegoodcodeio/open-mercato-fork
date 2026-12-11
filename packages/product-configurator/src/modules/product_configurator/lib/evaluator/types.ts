@@ -15,6 +15,9 @@ export type SurchargeNotice = { ruleId: string; bomId: string; params: IssuePara
 
 export type ForcedChange = { featureKey: string; ruleId: string; from: SelectionValue; to: SelectionValue }
 
+/** A forced change in a result; `params` holds the values of its rule's message placeholders, when it has any. */
+export type ForcedNotice = ForcedChange & { params?: IssueParams }
+
 export type StructureBomLine = { bomId: string; sku: string; quantity: string; uom: string; ruleId?: string }
 
 export type FeatureAvailability = { allowedValues: string[]; reason?: 'no_permitted_values' }
@@ -26,7 +29,7 @@ export type StructureResult = {
   priceKindId: string
   selections: Selections
   visibility: Record<string, boolean>
-  forced: ForcedChange[]
+  forced: ForcedNotice[]
   calculated: Record<string, number>
   bom: StructureBomLine[]
   availability: Record<string, FeatureAvailability>

@@ -211,6 +211,14 @@ describe('configuration hash', () => {
     expect(price(structureOf(reworded)).hash).toBe(price(structureOf(original)).hash)
   })
 
+  it('leaves the params of forced changes out, so results stored before they existed keep their hash', () => {
+    const structure = structureOf(build())
+    const forced = { featureKey: 'cover', ruleId: 'F-COVER', from: false, to: true }
+    const withParams = price({ ...structure, forced: [{ ...forced, params: { 'formula.weight': 12 } }] })
+    const withoutParams = price({ ...structure, forced: [forced] })
+    expect(withParams.hash).toBe(withoutParams.hash)
+  })
+
   it('changes when prices, selections or the model version change', () => {
     const base = price(structureOf(build()))
     expect(price(structureOf(build()), { ...REFERENCE_PRICES, 'PIPE-M': '12.3457' }).hash).not.toBe(base.hash)

@@ -92,7 +92,7 @@ export function evaluatePrice(input: PriceInput): PriceResult {
       modelVersionHash: structure.modelVersionHash,
       selections: structure.selections,
       calculated: scaledCalculated,
-      forced: structure.forced,
+      forced: structure.forced.map(({ featureKey, ruleId, from, to }) => ({ featureKey, ruleId, from, to })),
       errors,
       warnings: structure.warnings,
       bom: hashedBom,

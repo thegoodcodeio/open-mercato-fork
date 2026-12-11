@@ -12,7 +12,7 @@ const systemIssueSchema = z.object({ code: z.string(), params: paramsSchema })
 export const workspaceEvaluationSchema = z.object({
   selections: z.record(z.string(), selectionValueSchema),
   visibility: z.record(z.string(), z.boolean()),
-  forced: z.array(z.object({ featureKey: z.string(), ruleId: z.string(), from: selectionValueSchema, to: selectionValueSchema })),
+  forced: z.array(z.object({ featureKey: z.string(), ruleId: z.string(), from: selectionValueSchema, to: selectionValueSchema, params: paramsSchema.optional() })),
   availability: z.record(z.string(), z.object({ allowedValues: z.array(z.string()), reason: z.string().optional() })),
   errors: z.array(z.union([ruleIssueSchema, systemIssueSchema])),
   warnings: z.array(ruleIssueSchema),

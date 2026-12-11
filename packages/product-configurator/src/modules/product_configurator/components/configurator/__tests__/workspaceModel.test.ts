@@ -3,7 +3,7 @@ import type { TranslateFn } from '@open-mercato/shared/lib/i18n/context'
 import { build } from '../../../lib/__tests__/fixtures'
 import { failureFromResponse, type WorkspaceEvaluation } from '../evaluationSchema'
 import { failureText } from '../failureMessages'
-import { checkNumberInput, displayedValue, featureGroups, featureOptions, pruneSelections, workspaceMessages } from '../workspaceModel'
+import { checkNumberInput, displayedValue, featureGroups, featureOptions, formatUnitPrice, pruneSelections, workspaceMessages } from '../workspaceModel'
 
 Object.assign(globalThis, { TextEncoder })
 
@@ -114,6 +114,52 @@ describe('workspace model', () => {
     expect(messages.map((message) => [message.severity, message.text])).toEqual([
       ['error', 'A part has a catalog price with more than 4 decimals. An admin must fix the catalog price.'],
     ])
+  })
+
+  it("shows a force rule's own message, rendered like warnings, and the label text without one", () => {
+    const withTemplates = build((input) => {
+      input.rules = [
+        {
+          id: 'f1',
+          label: 'Cover for long pipes',
+          effect: 'force',
+          when: [],
+          action: { kind: 'set', featureKey: 'cover', value: true },
+          messageTemplate: 'A {formula.pipe_meters} m pipe comes with the weather cover.',
+          featureKeys: ['cover'],
+          order: 1,
+        },
+        { id: 'f2', label: 'Viton for heavy', effect: 'force', when: [], action: { kind: 'set', featureKey: 'seal', value: 'viton' }, messageTemplate: '', featureKeys: [], order: 2 },
+        { id: 'f3', label: 'Blue for heavy', effect: 'force', when: [], action: { kind: 'set', featureKey: 'color', value: 'blue' }, messageTemplate: 'Heavy motors are blue.', featureKeys: [], order: 3 },
+      ]
+    })
+    const forced = (params?: Record<string, number>) =>
+      workspaceMessages(
+        withTemplates,
+        evaluation({
+          forced: [
+            { featureKey: 'cover', ruleId: 'f1', from: false, to: true, ...(params ? { params } : {}) },
+            { featureKey: 'seal', ruleId: 'f2', from: 'epdm', to: 'viton' },
+            { featureKey: 'color', ruleId: 'f3', from: 'red', to: 'blue' },
+          ],
+        }),
+        'en',
+        t,
+      ).map((message) => [message.text, message.featureKeys])
+    expect(forced({ 'formula.pipe_meters': 2.25 })).toEqual([
+      ['A 2.25 m pipe comes with the weather cover.', ['cover']],
+      ['Set automatically (Viton for heavy): Seal is Viton.', ['seal']],
+      ['Heavy motors are blue.', ['color']],
+    ])
+    expect(forced()[0][0]).toBe('Set automatically (Cover for long pipes): Weather cover is Yes.')
+  })
+
+  it('shows unit prices with up to 4 decimals and at least the currency digits', () => {
+    expect(formatUnitPrice('6.9875', 'USD', 'en')).toBe('$6.9875')
+    expect(formatUnitPrice('7', 'USD', 'en')).toBe('$7.00')
+    expect(formatUnitPrice('12.5', 'EUR', 'en')).toBe('€12.50')
+    expect(formatUnitPrice('1000', 'JPY', 'en')).toBe('¥1,000')
+    expect(formatUnitPrice('1.2345', 'KWD', 'en')).toContain('1.2345')
   })
 
   it('words a server error and a lost connection differently', () => {

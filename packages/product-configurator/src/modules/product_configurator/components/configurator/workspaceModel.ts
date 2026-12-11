@@ -1,9 +1,18 @@
 import type { TranslateFn } from '@open-mercato/shared/lib/i18n/context'
+import { formatCurrency } from '@open-mercato/ui/utils/format'
 import type { ConfigurationDefinition, Feature, SelectionValue } from '../../data/validators'
-import { renderMessage } from '../../lib/messages'
-import { parseDecimal } from '../../lib/money'
+import { extractPlaceholders, renderMessage } from '../../lib/messages'
+import { parseDecimal, PRICE_SCALE } from '../../lib/money'
 import { selectionKey, sortByOrder, toFiniteNumber } from '../../lib/values'
 import type { WorkspaceEvaluation, WorkspaceSelections } from './evaluationSchema'
+
+/**
+ * A BOM unit price as priced: at least the currency's digits, at most the 4 decimals catalog prices
+ * keep (`6.9875` USD shows `$6.9875`, `7` shows `$7.00`). Totals keep the currency precision.
+ */
+export function formatUnitPrice(value: string, currencyCode: string, locale: string): string {
+  return formatCurrency(value, currencyCode, locale, PRICE_SCALE) ?? value
+}
 
 export type FeatureGroup = { name: string | null; features: Feature[] }
 
@@ -142,15 +151,23 @@ export function workspaceMessages(
     messages.push({ id: `surcharge-${index}`, severity: 'info', text: ruleText(notice.ruleId, notice.params), featureKeys: rules.get(notice.ruleId)?.featureKeys ?? [] })
   })
   evaluation.forced.forEach((change, index) => {
-    const reason = rules.get(change.ruleId)?.label ?? t('product_configurator.configurator.forced.byRule', 'a rule of this model')
+    const rule = rules.get(change.ruleId)
+    const reason = rule?.label ?? t('product_configurator.configurator.forced.byRule', 'a rule of this model')
+    // A result stored before forced changes carried params has none; its placeholders could not be rendered.
+    const authored =
+      rule && (change.params || extractPlaceholders(rule.messageTemplate).every((placeholder) => placeholder.kind === 'line'))
+        ? renderMessage(rule.messageTemplate, { definition, params: change.params ?? {}, locale, pricedBom: evaluation.bom }).trim()
+        : ''
     messages.push({
       id: `forced-${index}`,
       severity: 'info',
-      text: t('product_configurator.configurator.forced.message', 'Set automatically ({reason}): {feature} is {value}.', {
-        reason,
-        feature: featureLabel(definition, change.featureKey),
-        value: formatSelectionValue(definition, change.featureKey, change.to, locale, t),
-      }),
+      text:
+        authored ||
+        t('product_configurator.configurator.forced.message', 'Set automatically ({reason}): {feature} is {value}.', {
+          reason,
+          feature: featureLabel(definition, change.featureKey),
+          value: formatSelectionValue(definition, change.featureKey, change.to, locale, t),
+        }),
       featureKeys: [change.featureKey],
     })
   })
