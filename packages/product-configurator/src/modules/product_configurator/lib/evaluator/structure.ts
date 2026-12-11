@@ -16,6 +16,7 @@ import { ConfiguratorEvaluationError, type SelectionIssue, type SelectionIssueRe
 import type {
   FeatureAvailability,
   ForcedChange,
+  ForcedNotice,
   IssueParams,
   RuleIssue,
   StructureBomLine,
@@ -68,7 +69,7 @@ export function evaluateStructure(input: StructureInput): StructureResult {
     priceKindId: definition.commercial.priceKindId,
     selections: settled.selections,
     visibility: settled.visibility,
-    forced: settled.forced,
+    forced: forcedNotices(index, settled.forced, context),
     calculated,
     bom,
     availability,
@@ -310,6 +311,15 @@ function resolveSku(line: ConfigurationDefinition['bom'][number], context: Evalu
   if (!line.skuFromLookup) return null
   const row = context.valueRow(line.skuFromLookup.lookupKey, line.skuFromLookup.keyedBy)
   return row ? String(row.value) : null
+}
+
+/** Forced changes with the params of their rule's message placeholders, read from the settled context like warnings. */
+function forcedNotices(index: DefinitionIndex, forced: ForcedChange[], context: EvaluationContext): ForcedNotice[] {
+  return forced.map((change) => {
+    const rule = index.definition.rules.find((entry) => entry.id === change.ruleId)
+    const params = rule ? ruleParams(rule, context) : {}
+    return Object.keys(params).length > 0 ? { ...change, params } : change
+  })
 }
 
 function ruleParams(rule: Rule, context: EvaluationContext): IssueParams {

@@ -4,17 +4,17 @@ import { REFERENCE_PARTS, buildReferenceDefinition, type ReferencePart } from '.
 /** A reference part with the SKU and title of the catalog product the test creates for it. */
 export type StudioReferencePart = ReferencePart & { fixtureSku: string; fixtureTitle: string }
 
-export function studioReferenceParts(suffix: string): StudioReferencePart[] {
+export function studioReferenceParts(suffix: string, label = '010'): StudioReferencePart[] {
   return REFERENCE_PARTS.map((part) => ({
     ...part,
-    fixtureSku: `QA-PCFG-010-${part.sku}-${suffix}`,
-    fixtureTitle: `QA PCFG 010 ${part.title} ${suffix}`,
+    fixtureSku: `QA-PCFG-${label}-${part.sku}-${suffix}`,
+    fixtureTitle: `QA PCFG ${label} ${part.title} ${suffix}`,
   }))
 }
 
 /**
  * The whole reference telehandler of `lib/referenceModel.ts`, with the test's own SKUs, which TC-PCFG-010 builds
- * through the studio forms.
+ * through the studio forms and TC-PCFG-049 publishes through the API.
  */
 export function buildStudioReferenceDefinition(input: {
   priceKindId: string
