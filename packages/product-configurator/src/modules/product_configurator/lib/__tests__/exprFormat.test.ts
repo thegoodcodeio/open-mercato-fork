@@ -25,10 +25,11 @@ function seededRandom(seed: number): () => number {
 const SAMPLE_CONSTANTS = [0, -0, 1, -1, 2.5, -0.125, 1e21, 1e-7, -3.4e-9, 123456.789, Number.MAX_SAFE_INTEGER, 0.1 + 0.2]
 const SAMPLE_KEYS = ['a', 'boom_reach', '_x1', 'Weight', 'k'.repeat(64)]
 const OPERATORS = ['+', '-', '*', '/'] as const
+const LEAF_PROBABILITY = 0.45
 
 function generate(random: () => number, maxHeight: number): Expression {
   const pick = <Item>(items: readonly Item[]): Item => items[Math.floor(random() * items.length)]
-  if (maxHeight <= 1 || random() < 0.3) {
+  if (maxHeight <= 1 || random() < LEAF_PROBABILITY) {
     switch (pick(['const', 'feature', 'formula', 'lookup'] as const)) {
       case 'const':
         return constant(random() < 0.5 ? pick(SAMPLE_CONSTANTS) : Math.round((random() - 0.5) * 1e6) / 1e3)
