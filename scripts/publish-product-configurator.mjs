@@ -11,6 +11,8 @@ const USAGE = `Publish packages/product-configurator to GitHub Packages as @<own
 Usage: node scripts/publish-product-configurator.mjs [options]
 
   --version <semver>   Version to publish. Defaults to packages/product-configurator/package.json.
+  --peer-range <range> Peer range for @open-mercato/core, ui, shared and ai-assistant. Defaults to the
+                       workspace version plus prereleases of the next patch, e.g. \`^0.11.0 || >=0.11.1-0 <0.12.0\`.
   --tag <dist-tag>     Dist-tag to publish under (default: latest). Prereleases cannot use latest.
   --publish            Actually publish. Without it the script builds, packs and verifies only.
   --skip-build         Do not run yarn build:packages.
@@ -67,11 +69,17 @@ function resolveToken() {
   return token
 }
 
-function buildPublishedManifest({ manifest, name, version, repository }) {
+function defaultPeerRange(workspaceVersion) {
+  const [major, minor, patch] = workspaceVersion.split(/[-+]/)[0].split('.').map(Number)
+  const nextBoundary = major === 0 ? `0.${minor + 1}.0` : `${major + 1}.0.0`
+  return `^${major}.${minor}.${patch} || >=${major}.${minor}.${patch + 1}-0 <${nextBoundary}`
+}
+
+function buildPublishedManifest({ manifest, name, version, repository, peerRange }) {
   const peerRanges = Object.fromEntries(
     PEER_WORKSPACES.map((workspace) => {
       const workspaceManifest = readJson(join(rootDir, 'packages', workspace, 'package.json'))
-      return [`@open-mercato/${workspace}`, `^${workspaceManifest.version}`]
+      return [`@open-mercato/${workspace}`, peerRange ?? defaultPeerRange(workspaceManifest.version)]
     }),
   )
   const dependencies = Object.fromEntries(
@@ -112,6 +120,7 @@ async function main() {
     options: {
       version: { type: 'string' },
       tag: { type: 'string', default: 'latest' },
+      'peer-range': { type: 'string' },
       publish: { type: 'boolean', default: false },
       'skip-build': { type: 'boolean', default: false },
       'skip-checks': { type: 'boolean', default: false },
@@ -152,7 +161,13 @@ async function main() {
   try {
     cpSync(join(packageDir, 'dist'), join(stagingDir, 'dist'), { recursive: true })
     cpSync(join(packageDir, 'src'), join(stagingDir, 'src'), { recursive: true })
-    const publishedManifest = buildPublishedManifest({ manifest, name: publishedName, version, repository })
+    const publishedManifest = buildPublishedManifest({
+      manifest,
+      name: publishedName,
+      version,
+      repository,
+      peerRange: options['peer-range'],
+    })
     writeFileSync(join(stagingDir, 'package.json'), `${JSON.stringify(publishedManifest, null, 2)}\n`)
     console.log(JSON.stringify({
       name: publishedManifest.name,
