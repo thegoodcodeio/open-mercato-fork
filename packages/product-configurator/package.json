@@ -70,27 +70,40 @@
     }
   },
   "dependencies": {
+    "@mikro-orm/core": "^7.1.14",
+    "@mikro-orm/decorators": "^7.1.14",
     "@open-mercato/core": "workspace:*",
     "@open-mercato/ui": "workspace:*",
-    "@xyflow/react": "^12.11.5"
+    "@xyflow/react": "^12.11.5",
+    "zod": "^4.6.6"
   },
   "peerDependencies": {
+    "@mikro-orm/migrations": "^7.0.14",
     "@mikro-orm/postgresql": "^7.0.14",
     "@open-mercato/ai-assistant": "workspace:*",
     "@open-mercato/shared": "workspace:*",
+    "@tanstack/react-table": "^9.0.0",
+    "awilix": "^13.0.0",
+    "lucide-react": "^1.0.0",
+    "next": "^16.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-is": ">=18.0.0"
   },
   "devDependencies": {
+    "@mikro-orm/migrations": "^7.1.14",
     "@open-mercato/ai-assistant": "workspace:*",
     "@open-mercato/shared": "workspace:*",
+    "@tanstack/react-table": "^9.2.3",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
+    "awilix": "^13.0.5",
     "esbuild": "^0.28.2",
     "glob": "^14.0.3",
     "jest": "^30.4.2",
+    "lucide-react": "^1.34.0",
+    "next": "16.4.5",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-is": "^19.2.8",

@@ -1,4 +1,8 @@
 {
+  "auth.acl.features.product_configurator.models.manage": "Gestionar modelos de configuración",
+  "auth.acl.features.product_configurator.models.view": "Ver modelos de configuración",
+  "auth.acl.features.product_configurator.sessions.manage": "Configurar productos en presupuestos",
+  "auth.acl.features.product_configurator.snapshots.view": "Ver configuraciones de productos",
   "product_configurator.audit.lines.update": "Editar los detalles de la línea configurada",
   "product_configurator.audit.models.create": "Crear modelo de configuración",
   "product_configurator.audit.models.delete": "Eliminar modelo de configuración",

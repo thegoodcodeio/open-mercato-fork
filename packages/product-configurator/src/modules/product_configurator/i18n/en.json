@@ -1,4 +1,8 @@
 {
+  "auth.acl.features.product_configurator.models.manage": "Manage configuration models",
+  "auth.acl.features.product_configurator.models.view": "View configuration models",
+  "auth.acl.features.product_configurator.sessions.manage": "Configure products on quotes",
+  "auth.acl.features.product_configurator.snapshots.view": "View product configurations",
   "product_configurator.audit.lines.update": "Edit configured line details",
   "product_configurator.audit.models.create": "Create configuration model",
   "product_configurator.audit.models.delete": "Delete configuration model",

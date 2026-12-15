@@ -1,4 +1,8 @@
 {
+  "auth.acl.features.product_configurator.models.manage": "Konfigurationsmodelle verwalten",
+  "auth.acl.features.product_configurator.models.view": "Konfigurationsmodelle anzeigen",
+  "auth.acl.features.product_configurator.sessions.manage": "Produkte in Angeboten konfigurieren",
+  "auth.acl.features.product_configurator.snapshots.view": "Produktkonfigurationen anzeigen",
   "product_configurator.audit.lines.update": "Details der konfigurierten Position bearbeiten",
   "product_configurator.audit.models.create": "Konfigurationsmodell erstellen",
   "product_configurator.audit.models.delete": "Konfigurationsmodell löschen",

@@ -1,4 +1,8 @@
 {
+  "auth.acl.features.product_configurator.models.manage": "구성 모델 관리",
+  "auth.acl.features.product_configurator.models.view": "구성 모델 보기",
+  "auth.acl.features.product_configurator.sessions.manage": "견적에서 제품 구성",
+  "auth.acl.features.product_configurator.snapshots.view": "제품 구성 보기",
   "product_configurator.audit.lines.update": "구성된 항목 세부 정보 편집",
   "product_configurator.audit.models.create": "구성 모델 생성",
   "product_configurator.audit.models.delete": "구성 모델 삭제",
