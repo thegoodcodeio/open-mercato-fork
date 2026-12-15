@@ -1,4 +1,4 @@
-import type { CatalogItemRef, PriceKindRef } from '@open-mercato/core/modules/catalog/services/catalogPriceRowService'
+import type { CatalogItemRef, PriceKindRef } from '../../services/catalogPriceRowService'
 import type { ConfigurationDefinitionInput } from '../../data/validators'
 import { validateForPublication, type PublicationCatalogPort, type ValidationReport } from '../validation'
 import { PRICE_KIND_ID, referenceInput } from './fixtures'

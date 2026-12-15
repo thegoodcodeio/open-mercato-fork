@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql'
-import type { CatalogPriceRowService } from '@open-mercato/core/modules/catalog/services/catalogPriceRowService'
+import type { CatalogPriceRowService } from '../services/catalogPriceRowService'
 import type { CommandBus, CommandHandler, CommandRuntimeContext } from '@open-mercato/shared/lib/commands'
 import { registerCommand } from '@open-mercato/shared/lib/commands'
 import type { CrudHttpError } from '@open-mercato/shared/lib/crud/errors'

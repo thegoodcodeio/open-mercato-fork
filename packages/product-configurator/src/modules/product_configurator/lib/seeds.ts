@@ -1,6 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql'
 import type { AwilixContainer } from 'awilix'
-import type { CatalogItemRef, CatalogPriceRowService } from '@open-mercato/core/modules/catalog/services/catalogPriceRowService'
+import type { CatalogItemRef, CatalogPriceRowService } from '../services/catalogPriceRowService'
 import type { CommandBus, CommandRuntimeContext } from '@open-mercato/shared/lib/commands'
 import { findOneWithDecryption } from '@open-mercato/shared/lib/encryption/find'
 import { getEntityIds } from '@open-mercato/shared/lib/encryption/entityIds'

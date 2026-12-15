@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import type { EntityManager } from '@mikro-orm/postgresql'
 import type { AwilixContainer } from 'awilix'
-import type { CatalogItemRef } from '@open-mercato/core/modules/catalog/services/catalogPriceRowService'
+import type { CatalogItemRef } from '../../services/catalogPriceRowService'
 import { ConfigurationModel } from '../../data/entities'
 import { REFERENCE_BOUND_PRODUCT, REFERENCE_MODEL_KEY, REFERENCE_PARTS } from '../referenceModel'
 import { seedReferenceModel } from '../seeds'

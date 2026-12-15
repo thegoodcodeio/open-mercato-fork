@@ -4,9 +4,9 @@ import type {
   CatalogItemRef,
   CatalogPriceRowService,
   CatalogScope,
-} from '@open-mercato/core/modules/catalog/services/catalogPriceRowService'
+} from '../services/catalogPriceRowService'
 import type { CatalogPricingService } from '@open-mercato/core/modules/catalog/services/catalogPricingService'
-import type { CustomerGroupsService } from '@open-mercato/core/modules/customer_groups/services/customerGroupsService'
+import type { CustomerGroupsService } from '../services/customerGroupsPort'
 import { ConfiguratorEvaluationError } from './evaluator/errors'
 import type { SkuQuantity } from './evaluator/types'
 import { tryResolve, type ServiceResolver } from './quoteAccess'

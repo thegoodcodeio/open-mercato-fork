@@ -1,6 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql'
 import type { AwilixContainer } from 'awilix'
-import type { CatalogPriceRowService } from '@open-mercato/core/modules/catalog/services/catalogPriceRowService'
+import type { CatalogPriceRowService } from '../services/catalogPriceRowService'
 import type { ConfigurationModel } from '../data/entities'
 import { createPublicationCatalogPort, validateForPublication, type ValidationReport } from './validation'
 

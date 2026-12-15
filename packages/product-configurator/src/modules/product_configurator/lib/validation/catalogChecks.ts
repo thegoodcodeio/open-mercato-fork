@@ -6,7 +6,7 @@ import type {
   CatalogScope,
   PriceKindRef,
   SkuResolution,
-} from '@open-mercato/core/modules/catalog/services/catalogPriceRowService'
+} from '../../services/catalogPriceRowService'
 import type { ConfigurationDefinition } from '../../data/validators'
 import type { ValidationIssue, ValidationRef } from './types'
 

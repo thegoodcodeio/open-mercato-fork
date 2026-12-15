@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import type { EntityManager } from '@mikro-orm/postgresql'
-import { DefaultCatalogPriceRowService } from '@open-mercato/core/modules/catalog/services/catalogPriceRowService'
+import { DefaultCatalogPriceRowService } from '../../services/catalogPriceRowService'
 import { DefaultCatalogPricingService } from '@open-mercato/core/modules/catalog/services/catalogPricingService'
 import { definitionSchema, type ConfigurationDefinitionInput } from '../../data/validators'
 import { evaluateConfiguration } from '../evaluation'
