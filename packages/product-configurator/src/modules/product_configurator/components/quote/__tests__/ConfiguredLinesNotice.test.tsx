@@ -94,7 +94,10 @@ describe('ConfiguredLinesNotice', () => {
     const notice = await screen.findByTestId('quote-configured-lines-notice')
     expect(apiCallMock.mock.calls[0][0]).toBe(`/api/product_configurator/snapshots?quoteId=${QUOTE_ID}`)
     expect(notice.textContent).toBe('This quote has 2 configured lines. Edit their name, comment, discount and tax in the Configurations tab.')
-    fireEvent.click(screen.getByRole('button', { name: 'Configurations tab' }))
+    const link = screen.getByRole('button', { name: 'Configurations tab' })
+    expect(link.getAttribute('data-slot')).toBe('link-button')
+    expect(link.className).toContain('underline underline-offset-4')
+    fireEvent.click(link)
     expect(clicked).toHaveBeenCalled()
   })
 

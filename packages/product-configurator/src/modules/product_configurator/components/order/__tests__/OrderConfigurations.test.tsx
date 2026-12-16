@@ -45,6 +45,7 @@ jest.mock('next/link', () => ({
 import { emitOrganizationScopeChanged } from '@open-mercato/shared/lib/frontend/organizationEvents'
 import { OrderConfigurationsTab } from '../OrderConfigurationsTab'
 import { ConfiguredLineCell } from '../ConfiguredLineColumn'
+import { ConfiguredLineCellLoader, createLazyCell } from '../ConfiguredLineCellLoader'
 import { clearOrderSnapshotsCache } from '../orderApi'
 
 const ORDER_ID = '55555555-5555-4555-8555-555555555555'
@@ -111,6 +112,69 @@ describe('OrderConfigurationsTab', () => {
       'Select one organization in the top bar to see the configurations of this order.',
     )
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+})
+
+describe('ConfiguredLineCellLoader', () => {
+  it('loads the cell code on demand for every row, keeps a spinner meanwhile and renders the cell with its test id', async () => {
+    apiCallMock.mockResolvedValue({ ok: true, status: 200, result: { items: [snapshot('s1', 'line-1')] } })
+    render(
+      <>
+        <ConfiguredLineCellLoader getValue={() => 'line-1'} />
+        <ConfiguredLineCellLoader getValue={() => 'line-2'} />
+      </>,
+    )
+    expect(screen.getAllByRole('status', { name: 'Loading' })).toHaveLength(2)
+    expect((await screen.findByTestId('order-item-configured-line-1')).textContent).toContain('Configured')
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+    expect(screen.queryByTestId('order-item-configured-line-2')).toBeNull()
+    expect(apiCallMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('createLazyCell', () => {
+  function Marker({ getValue }: { getValue: () => unknown }) {
+    return <span data-testid={`marker-${String(getValue())}`}>marker</span>
+  }
+
+  it('imports the cell code once for all rows', async () => {
+    const importCell = jest.fn(async () => Marker)
+    const LazyCell = createLazyCell(importCell)
+    render(
+      <>
+        <LazyCell getValue={() => 'a'} />
+        <LazyCell getValue={() => 'b'} />
+        <LazyCell getValue={() => 'c'} />
+      </>,
+    )
+    expect(await screen.findByTestId('marker-a')).toBeTruthy()
+    expect(screen.getByTestId('marker-b')).toBeTruthy()
+    expect(screen.getByTestId('marker-c')).toBeTruthy()
+    expect(importCell).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows its fallback when the import fails, and a later mount imports exactly once more', async () => {
+    const importCell = jest
+      .fn<Promise<React.ComponentType<{ getValue: () => unknown }>>, []>()
+      .mockRejectedValueOnce(new Error('chunk failed'))
+      .mockResolvedValueOnce(Marker)
+    const LazyCell = createLazyCell(importCell)
+    const first = render(
+      <>
+        <LazyCell getValue={() => 'a'} />
+        <LazyCell getValue={() => 'b'} />
+      </>,
+    )
+    await waitFor(() => expect(first.container.textContent).toBe('Not availableNot available'))
+    expect(importCell).toHaveBeenCalledTimes(1)
+    first.unmount()
+
+    render(<LazyCell getValue={() => 'a'} />)
+    expect(await screen.findByTestId('marker-a')).toBeTruthy()
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(importCell).toHaveBeenCalledTimes(2)
   })
 })
 

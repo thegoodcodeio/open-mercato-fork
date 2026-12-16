@@ -29,6 +29,16 @@ describe('LazyClient', () => {
     expect(load).toHaveBeenCalledTimes(1)
   })
 
+  it('shows the given loading content instead of the message, nothing for null', async () => {
+    let resolve: (component: React.ComponentType<{ name: string }>) => void = () => undefined
+    const { container } = render(<LazyClient load={() => new Promise((done) => (resolve = done))} props={{ name: 'Ann' }} loading={null} />)
+    expect(container.textContent).toBe('')
+    await act(async () => {
+      resolve(Greeting)
+    })
+    expect(screen.getByTestId('greeting').textContent).toBe('Hello Ann')
+  })
+
   it('says the part could not be loaded when the chunk fails', async () => {
     render(<LazyClient load={() => Promise.reject(new Error('chunk failed'))} props={{ name: 'Ann' }} />)
     expect((await screen.findByTestId('error-message')).textContent).toBe('Could not load this part of the page. Reload the page to try again.')

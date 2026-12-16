@@ -5,7 +5,7 @@ import { useLocale, useT } from '@open-mercato/shared/lib/i18n/context'
 import { useOrganizationScopeVersion } from '@open-mercato/shared/lib/frontend/useOrganizationScope'
 import { ErrorMessage } from '@open-mercato/ui/backend/detail'
 import { Alert, AlertDescription } from '@open-mercato/ui/primitives/alert'
-import { Button } from '@open-mercato/ui/primitives/button'
+import { LinkButton } from '@open-mercato/ui/primitives/link-button'
 import { pluralLabel } from '../studio/pluralLabel'
 import { OrganizationRequiredError, documentSnapshotsUrl, readConfiguredLineMarkers, readSnapshotList } from '../snapshots/snapshotsApi'
 import { QUOTE_TAB_WIDGET_ID } from './quoteTabApi'
@@ -107,9 +107,9 @@ function QuoteConfiguredLinesNotice({ quoteId, quoteUpdatedAt }: NoticeProps) {
       <AlertDescription>
         {before}
         {tabPresent ? (
-          <Button type="button" variant="link" size="sm" className="h-auto p-0 align-baseline" onClick={openConfigurationsTab}>
+          <LinkButton underline="always" className="align-baseline" onClick={openConfigurationsTab}>
             {linkLabel}
-          </Button>
+          </LinkButton>
         ) : (
           linkLabel
         )}

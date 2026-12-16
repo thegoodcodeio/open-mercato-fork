@@ -1,5 +1,5 @@
 import type { InjectionColumnWidget } from '@open-mercato/shared/modules/widgets/injection'
-import { ConfiguredLineCell } from '../../../components/order/ConfiguredLineColumn'
+import { ConfiguredLineCellLoader } from '../../../components/order/ConfiguredLineCellLoader'
 
 const widget: InjectionColumnWidget = {
   metadata: {
@@ -16,7 +16,7 @@ const widget: InjectionColumnWidget = {
       header: 'Configured',
       accessorKey: 'id',
       sortable: false,
-      cell: ConfiguredLineCell,
+      cell: ConfiguredLineCellLoader,
     },
   ],
 }
