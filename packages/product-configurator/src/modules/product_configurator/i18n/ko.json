@@ -97,6 +97,7 @@
   "product_configurator.configurator.migration.reason.featureRemoved": "{label} 항목이 v{version}에서 삭제되었습니다.",
   "product_configurator.configurator.migration.reason.optionRemoved": "{value} 옵션이 v{version}에서 삭제되었습니다.",
   "product_configurator.configurator.migration.reason.outOfRange": "{value} 값은 v{version}에서 허용 범위를 벗어납니다.",
+  "product_configurator.configurator.migration.reason.ruleChanged": "{value}은(는) 기본값이었지만 이제 v{version}의 규칙이 다른 값을 설정합니다.",
   "product_configurator.configurator.migration.reason.typeChanged": "{label} 항목이 v{version}에서 바뀌어 {value} 값은 더 이상 맞지 않습니다.",
   "product_configurator.configurator.migration.reason.unitChanged": "v{version}에서 {label}의 단위가 바뀌어 {value}은(는) 유지되지 않았습니다.",
   "product_configurator.configurator.migration.removedValue": "삭제됨",

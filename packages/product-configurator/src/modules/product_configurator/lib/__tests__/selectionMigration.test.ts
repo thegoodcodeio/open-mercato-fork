@@ -141,6 +141,43 @@ describe('migrateSelections units and defaults', () => {
     ])
   })
 
+  it('reports rule_changed, not default_changed, when the default is the same and a new force rule sets another value', () => {
+    const size: Feature = {
+      key: 'size',
+      label: 'Size',
+      type: 'choice',
+      options: [
+        { value: 's', label: 'Small', order: 1 },
+        { value: 'l', label: 'Large', order: 2 },
+      ],
+      default: 's',
+      order: 0,
+      inSummary: true,
+    }
+    const cover: Feature = { key: 'cover', label: 'Weather cover', type: 'boolean', default: false, order: 1, inSummary: true }
+    const largeForcesCover = {
+      id: 'large-cover',
+      effect: 'force' as const,
+      when: [{ kind: 'compare' as const, featureKey: 'size', op: 'eq' as const, value: 'l' }],
+      action: { kind: 'set' as const, featureKey: 'cover', value: true },
+      messageTemplate: '',
+      featureKeys: ['cover'],
+      order: 1,
+    }
+    const from = definition([size, cover])
+    const to = { ...definition([size, cover]), rules: [largeForcesCover] }
+    const result = migrateSelections({
+      intent: { size: 'l' },
+      settled: { size: 'l', cover: false },
+      from: { ref: FROM, definition: from },
+      to: { ref: TO, definition: to },
+    })
+    expect(result.selections).toEqual({ size: 'l' })
+    expect(result.migration?.reset).toEqual([
+      { featureKey: 'cover', label: 'Weather cover', oldValue: false, oldDisplay: false, reason: 'rule_changed' },
+    ])
+  })
+
   it('does not report a changed default when a force rule keeps the value the copy had', () => {
     const forceOn = {
       id: 'always-lit',

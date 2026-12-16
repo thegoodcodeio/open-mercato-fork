@@ -31,6 +31,8 @@ export function migrationReasonText(item: MigrationItem, migration: SelectionMig
       return t('product_configurator.configurator.migration.reason.unitChanged', '{label} uses another unit in v{version}, so {value} was not kept.', params)
     case 'default_changed':
       return t('product_configurator.configurator.migration.reason.defaultChanged', '{value} was the default, and v{version} has another default.', params)
+    case 'rule_changed':
+      return t('product_configurator.configurator.migration.reason.ruleChanged', '{value} was the default, and a rule in v{version} now sets another value.', params)
     case 'kept':
       return ''
   }

@@ -97,6 +97,7 @@
   "product_configurator.configurator.migration.reason.featureRemoved": "{label} wurde in v{version} entfernt.",
   "product_configurator.configurator.migration.reason.optionRemoved": "{value} wurde in v{version} entfernt.",
   "product_configurator.configurator.migration.reason.outOfRange": "{value} liegt außerhalb des in v{version} erlaubten Bereichs.",
+  "product_configurator.configurator.migration.reason.ruleChanged": "{value} war der Standardwert, und eine Regel in v{version} setzt jetzt einen anderen Wert.",
   "product_configurator.configurator.migration.reason.typeChanged": "{label} wurde in v{version} geändert, daher passt {value} nicht mehr.",
   "product_configurator.configurator.migration.reason.unitChanged": "{label} verwendet in v{version} eine andere Einheit, daher wurde {value} nicht übernommen.",
   "product_configurator.configurator.migration.removedValue": "Entfernt",

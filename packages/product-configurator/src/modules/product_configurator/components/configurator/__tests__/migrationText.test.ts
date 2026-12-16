@@ -32,4 +32,10 @@ describe('copied value text', () => {
     expect(oldValueText({ ...length, oldValue: 'green', oldDisplay: 'Racing green', oldUnit: undefined }, 'en', t)).toBe('Racing green')
     expect(oldValueText({ ...length, oldValue: true, oldDisplay: true, oldUnit: undefined }, 'en', t)).toBe('Yes')
   })
+
+  it('words a changed default and a value a new rule sets differently', () => {
+    const cover: MigrationItem = { featureKey: 'cover', label: 'Weather cover', oldValue: false, oldDisplay: false, reason: 'rule_changed' }
+    expect(migrationReasonText(cover, migration, 'en', t)).toBe('No was the default, and a rule in v2 now sets another value.')
+    expect(migrationReasonText({ ...cover, reason: 'default_changed' }, migration, 'en', t)).toBe('No was the default, and v2 has another default.')
+  })
 })

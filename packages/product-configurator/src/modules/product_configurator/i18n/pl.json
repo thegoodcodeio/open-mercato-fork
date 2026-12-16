@@ -97,6 +97,7 @@
   "product_configurator.configurator.migration.reason.featureRemoved": "Pole {label} usunięto w v{version}.",
   "product_configurator.configurator.migration.reason.optionRemoved": "Opcję {value} usunięto w v{version}.",
   "product_configurator.configurator.migration.reason.outOfRange": "Wartość {value} jest poza zakresem dozwolonym w v{version}.",
+  "product_configurator.configurator.migration.reason.ruleChanged": "{value} było wartością domyślną, a reguła w v{version} ustawia teraz inną wartość.",
   "product_configurator.configurator.migration.reason.typeChanged": "Pole {label} zmieniło się w v{version}, więc {value} już nie pasuje.",
   "product_configurator.configurator.migration.reason.unitChanged": "{label} ma inną jednostkę w v{version}, więc {value} nie zostało zachowane.",
   "product_configurator.configurator.migration.removedValue": "Usunięto",

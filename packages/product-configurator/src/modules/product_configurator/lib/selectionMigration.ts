@@ -12,6 +12,7 @@ export type MigrationReason =
   | 'type_changed'
   | 'unit_changed'
   | 'default_changed'
+  | 'rule_changed'
 
 export type MigrationItem = {
   featureKey: string
@@ -93,6 +94,11 @@ function settledOn(
   }
 }
 
+/** A new declared default is `default_changed`; the same default settled to another value means a force rule set it. */
+function settledChangeReason(oldDefault: SelectionValue, newFeature: Feature): MigrationReason {
+  return newFeature.default !== oldDefault ? 'default_changed' : 'rule_changed'
+}
+
 function unitChanged(oldFeature: Feature, newFeature: Feature): boolean {
   return newFeature.type === 'number' && (oldFeature.unit ?? null) !== (newFeature.unit ?? null)
 }
@@ -102,8 +108,8 @@ function unitChanged(oldFeature: Feature, newFeature: Feature): boolean {
  * version refuses (removed option, out of range), a feature whose type changed, or a number whose unit changed
  * (even when the old value would still pass) is reset, so the field takes its default or a force rule.
  * Values the source took from a default (in `settled` but not in `intent`, equal to the old default, and visible in
- * the source) are checked the same way, plus whether the new version settles them to another value (a new default or
- * a force rule), because a copy would otherwise change them silently. A field hidden in the new version is not
+ * the source) are checked the same way, plus whether the new version settles them to another value (`default_changed`
+ * for a new declared default, `rule_changed` when the default is the same and a force rule sets another value), because a copy would otherwise change them silently. A field hidden in the new version is not
  * reported. They stay defaults and are never added to `selections`. Nothing is replaced silently: the migration lists every
  * copied choice, and it is null when the version is the same or nothing was dropped or reset.
  */
@@ -164,7 +170,7 @@ export function migrateSelections(input: {
     }
     if (targetSettled?.visibility[featureKey] === false) continue
     const settledValue = targetSettled ? targetSettled.selections[featureKey] : newFeature.default
-    const reason = problem(featureKey, oldFeature, newFeature) ?? (settledValue !== oldValue ? 'default_changed' : null)
+    const reason = problem(featureKey, oldFeature, newFeature) ?? (settledValue !== oldValue ? settledChangeReason(oldValue, newFeature) : null)
     if (reason) reset.push({ featureKey, label: newFeature.label, oldValue, ...display, reason })
   }
 
