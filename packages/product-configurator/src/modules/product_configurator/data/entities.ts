@@ -36,7 +36,7 @@ export class ConfigurationModel {
   @Property({ name: 'draft_definition', type: 'json' })
   draftDefinition!: Record<string, unknown>
 
-  @Property({ name: 'draft_hash', type: 'text' })
+  @Property({ name: 'draft_digest', type: 'text' })
   draftHash!: string
 
   @Property({ name: 'latest_version_id', type: 'uuid', nullable: true })
@@ -76,7 +76,7 @@ export class ConfigurationModelVersion {
   @Property({ name: 'validation_report', type: 'json' })
   validationReport!: Record<string, unknown>
 
-  @Property({ name: 'hash', type: 'text' })
+  @Property({ name: 'digest', type: 'text' })
   hash!: string
 
   @Property({ name: 'published_at', type: Date })

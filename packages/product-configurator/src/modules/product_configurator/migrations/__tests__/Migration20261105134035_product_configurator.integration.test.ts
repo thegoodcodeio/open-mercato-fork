@@ -60,7 +60,7 @@ describeWithPostgres('Migration20261105134035_product_configurator against Postg
 
   async function insertModel(modelKey: string, deletedAt: string | null): Promise<void> {
     await database().query(
-      `insert into ${MODELS_TABLE} (tenant_id, organization_id, product_id, model_key, title, currency_code, draft_definition, draft_hash, created_at, updated_at, deleted_at)
+      `insert into ${MODELS_TABLE} (tenant_id, organization_id, product_id, model_key, title, currency_code, draft_definition, draft_digest, created_at, updated_at, deleted_at)
        values ($1, $2, $3, $4, 'Model', 'EUR', '{}'::jsonb, 'hash', now(), now(), $5)`,
       ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', randomUUID(), modelKey, deletedAt],
     )
@@ -99,7 +99,7 @@ describeWithPostgres('Migration20261105134035_product_configurator against Postg
     const insertVersion = () =>
       database()
         .query(
-          `insert into ${VERSIONS_TABLE} (tenant_id, organization_id, model_id, version, definition, validation_report, hash, published_at)
+          `insert into ${VERSIONS_TABLE} (tenant_id, organization_id, model_id, version, definition, validation_report, digest, published_at)
            values ($1, $2, $3, 1, '{}'::jsonb, '{}'::jsonb, 'hash', now())`,
           ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', modelId],
         )

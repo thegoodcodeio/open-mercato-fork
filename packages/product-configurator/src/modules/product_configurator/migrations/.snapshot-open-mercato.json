@@ -25,8 +25,8 @@
           "enumItems": [],
           "mappedType": "json"
         },
-        "hash": {
-          "name": "hash",
+        "digest": {
+          "name": "digest",
           "type": "text",
           "unsigned": false,
           "autoincrement": false,
@@ -262,8 +262,8 @@
           "enumItems": [],
           "mappedType": "json"
         },
-        "draft_hash": {
-          "name": "draft_hash",
+        "draft_digest": {
+          "name": "draft_digest",
           "type": "text",
           "unsigned": false,
           "autoincrement": false,

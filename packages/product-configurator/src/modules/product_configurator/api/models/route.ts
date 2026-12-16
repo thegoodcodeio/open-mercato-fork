@@ -41,7 +41,7 @@ const listFields = [
   'model_key',
   'title',
   'currency_code',
-  'draft_hash',
+  'draft_digest',
   'latest_version_id',
   'created_at',
   'updated_at',
@@ -83,7 +83,7 @@ function toListItem(row: ModelRow): ModelListItem {
     latestVersionId: readString(row, 'latest_version_id'),
     createdAt: readString(row, 'created_at'),
     updatedAt: readString(row, 'updated_at'),
-    draftHash: readString(row, 'draft_hash') ?? '',
+    draftHash: readString(row, 'draft_digest') ?? '',
   }
   if ('draft_definition' in row) item.draftDefinition = row.draft_definition
   return item

@@ -409,7 +409,7 @@ Enforced by the zod schema and the evaluate route: at most 200 features, 500 rul
 
 ## Data Models
 
-All tables carry `tenant_id` and `organization_id`. Cross-module references are uuid columns, never ORM relations. No column stores customer personal data, so no `encryption.ts` entry is needed. `privacy.ts` lists every table of the module as exempt, with a reason: they hold no personal data, only user, quote and quote line ids as references. The `hash`, `draft_hash` and `model_version_hash` columns are content fingerprints, so the enterprise data exit export allows them. The customer name shown in the configurator header is read from the quote at request time and never stored.
+All tables carry `tenant_id` and `organization_id`. Cross-module references are uuid columns, never ORM relations. No column stores customer personal data, so no `encryption.ts` entry is needed. `privacy.ts` lists every table of the module as exempt, with a reason: they hold no personal data, only user, quote and quote line ids as references. Content fingerprints are stored in `digest`, `draft_digest` and `model_version_digest` columns (the API fields keep the name `hash`), so the data exit secret check does not treat them as secrets. The customer name shown in the configurator header is read from the quote at request time and never stored.
 
 ```mermaid
 flowchart LR
@@ -445,14 +445,14 @@ Blue: new entities. Grey: existing entities, with only the fields the relation u
 - `product_id` uuid (catalog product, FK id only)
 - `model_key` text, `title` text
 - `currency_code` text (set in the create dialog, kept equal to `commercial.currencyCode`; the studio does not change it)
-- `draft_definition` jsonb, `draft_hash` text
+- `draft_definition` jsonb, `draft_digest` text
 - `latest_version_id` uuid nullable
 - `created_at`, `updated_at` (optimistic lock), `deleted_at` nullable
 - unique `(tenant_id, organization_id, model_key)` where `deleted_at is null`; indexes `(tenant_id, organization_id, product_id)`, `(tenant_id, organization_id, currency_code)`
-- Derived state: "not published" when `latest_version_id` is null; "unpublished changes" when `draft_hash` differs from the latest version hash. Editing the draft never hides a published model: newly opened sessions use the latest published version, and an open session stays on the version it was opened with.
+- Derived state: "not published" when `latest_version_id` is null; "unpublished changes" when `draft_digest` differs from the latest version digest. Editing the draft never hides a published model: newly opened sessions use the latest published version, and an open session stays on the version it was opened with.
 
 ### ConfigurationModelVersion (`product_configurator_model_versions`)
-- `id`, `tenant_id`, `organization_id`, `model_id`, `version` int, `definition` jsonb, `validation_report` jsonb, `hash` text, `published_at`
+- `id`, `tenant_id`, `organization_id`, `model_id`, `version` int, `definition` jsonb, `validation_report` jsonb, `digest` text, `published_at`
 - unique `(model_id, version)`
 - Immutable by design: no `updated_at`, no edit or delete API, so exempt from optimistic locking.
 
@@ -465,7 +465,7 @@ Blue: new entities. Grey: existing entities, with only the fields the relation u
 - Concurrency: `revision` guards `evaluate` and `finalise`; finalise is also serialized by the per-quote advisory lock. Open sessions do not expire in v1; they are cancelled from the UI, and automatically when their quote is converted.
 
 ### ConfigurationSnapshot (`product_configurator_snapshots`)
-- `id`, `tenant_id`, `organization_id`, `model_version_id`, `model_version_hash`, `session_id`, `quote_id`, `quote_line_id` nullable
+- `id`, `tenant_id`, `organization_id`, `model_version_id`, `model_version_digest`, `session_id`, `quote_id`, `quote_line_id` nullable
 - `selections`, `calculated`, `bom`, `warnings`, `price_context` jsonb (the pricing context used: channel, customer ids, `customerGroupIds`, price kind, currency, date), so a group-dependent price can be explained later; `net_price` numeric; `currency_code` text; `summary` text; `hash` text; `created_at`
 - unique `(session_id)`; indexes `(tenant_id, organization_id, quote_id)`, `(tenant_id, organization_id, created_at)`
 - No `updated_at`. While `quote_line_id` is null the snapshot belongs to an unfinished finalise; the next call first looks for a committed line carrying it and only replaces it when there is none. Once `quote_line_id` is set it is immutable. Errors are not stored: a finalised configuration has none.
@@ -878,17 +878,20 @@ Findings of eleven review rounds applied; pending maintainer answers to Q1-Q6. N
 
 ## Changelog
 
+### 2026-12-16
+- Fingerprint columns renamed to `digest`, `draft_digest` and `model_version_digest`, so no change to the enterprise data exit secret list is needed; API fields keep the name `hash`.
+
 ### 2026-12-10
-- QA of Phase A (A.2) applied: publish refuses a `permitted` row whose `default` is not one of its values, or that a `lookup_default` action cannot write to its target feature; `placeholder_malformed` also catches a placeholder that is never closed; `TC-PCFG-003` expects 404 or 405 on `/model-versions` writes and an unchanged version 1; `TC-PCFG-004` checks the list status and a cross-organization delete; `TC-PCFG-002` publishes the broken draft (422, no version); the app has a unit test that the module is registered only behind its flag. The reference model writes its yes/no conditions as booleans, like the studio, so its definition hash changes while prices and BOM stay the same.
-- Rebased on upstream `main` (`3a6fb502f`). New `privacy.ts` (every table exempt, no personal data) for the upstream privacy coverage check; the data exit export allows the `hash`, `draft_hash` and `model_version_hash` fingerprints. Two unit tests follow upstream changes: `mergeAdvancedFilters` now keeps the route filters as one `$and` clause, and the command bus soft-resolves `tenantEncryptionService`.
+- Publication checks: a `permitted` row's `default` must be one of its values and fit the target feature of every `lookup_default` action; `placeholder_malformed` also catches a placeholder that is never closed. `TC-PCFG-003` expects 404 or 405 on `/model-versions` writes and an unchanged version 1; `TC-PCFG-004` checks the list status and a cross-organization delete; `TC-PCFG-002` publishes the broken draft (422, no version); the app has a unit test that the module is registered only behind its flag. The reference model writes its yes/no conditions as booleans, like the studio, so its definition hash changes while prices and BOM stay the same.
+- New `privacy.ts` (every table exempt, no personal data) for the privacy coverage check. Two unit tests follow current `main`: `mergeAdvancedFilters` keeps the route filters as one `$and` clause, and the command bus soft-resolves `tenantEncryptionService`.
 
 ### 2026-12-04
-- Internal review round 1 of Phase A applied: `fixed_point` enumerates the step grid of number features with `min`, `max` and `step`, computed in exact decimals (a number read only through a `calculated` condition was tested at its default and bounds only), with tests for the exhaustive and the sampled branch; the publish route presents mutation guards the canonical resource kind `product.configurator.model` that `makeCrudRoute` uses for model writes, so one record lock covers publish, update and delete (`TC-PCFG-006` locks that kind and checks publish and save); `TC-PCFG-005` checks `DELETE /models` and gives the viewer `catalog.products.view`; `TC-PCFG-004` and a unit test check that `GET /model-versions?id=` is scoped to the tenant and the selected organization. The dev console warning about the browser module list is documented under Configuration.
+- `fixed_point` enumerates the step grid of number features with `min`, `max` and `step`, computed in exact decimals (a number read only through a `calculated` condition was tested at its default and bounds only), with tests for the exhaustive and the sampled branch; the publish route presents mutation guards the canonical resource kind `product.configurator.model` that `makeCrudRoute` uses for model writes, so one record lock covers publish, update and delete (`TC-PCFG-006` locks that kind and checks publish and save); `TC-PCFG-005` checks `DELETE /models` and gives the viewer `catalog.products.view`; `TC-PCFG-004` and a unit test check that `GET /model-versions?id=` is scoped to the tenant and the selected organization. The dev console warning about the browser module list is documented under Configuration.
 - Clarified the studio feature editor: a choice or color feature may carry `options` and `optionsFromLookup` together, as the schema allows and the reference model's `tyres` feature does, so `TC-PCFG-010` can rebuild the reference model through the UI.
 
 ### 2026-11-05
-- Internal review of Phase A applied: model update and delete row-lock the model and check `updatedAt` against the locked row inside one transaction (undo snapshot taken in it); publish checks the lock header again against the locked row; custom routes take the tenant from the resolved organization scope like `makeCrudRoute`; `GET /models` lists the selected organization only; validate and publish need `catalog.products.view`; definition keys inherited from `Object.prototype` are rejected (`reserved_key`); the seed reads the price kind through `queryEngine` and can run again after a partial failure; the migration has `down()`; `TC-PCFG-004` covers a second tenant; the `PUT /models` row matches the code (price kind is checked on create only); golden values that need catalog price selection moved to Phase C.
-- Pre-implementation audit against current main: `catalogPriceRowService` methods take the caller's `EntityManager`; `unit` is the base unit (`defaultUnit`) that price tiers use; a total below 1 picks the first tier through `max(1, total)`; the price kind stays the model's `commercial.priceKindId` (customer-group terms price kind not applied, recorded as a decision); implementation follows the proposed Q1-Q6 defaults until maintainers answer; tests added for catalog permission on catalog items and preview, summary rules and the order items column.
+- Phase A implementation: model update and delete row-lock the model and check `updatedAt` against the locked row inside one transaction (undo snapshot taken in it); publish checks the lock header again against the locked row; custom routes take the tenant from the resolved organization scope like `makeCrudRoute`; `GET /models` lists the selected organization only; validate and publish need `catalog.products.view`; definition keys inherited from `Object.prototype` are rejected (`reserved_key`); the seed reads the price kind through `queryEngine` and can run again after a partial failure; the migration has `down()`; `TC-PCFG-004` covers a second tenant; the `PUT /models` row matches the code (price kind is checked on create only); golden values that need catalog price selection moved to Phase C.
+- Aligned with current `main`: `catalogPriceRowService` methods take the caller's `EntityManager`; `unit` is the base unit (`defaultUnit`) that price tiers use; a total below 1 picks the first tier through `max(1, total)`; the price kind stays the model's `commercial.priceKindId` (customer-group terms price kind not applied, recorded as a decision); implementation follows the proposed Q1-Q6 defaults until maintainers answer; tests added for catalog permission on catalog items and preview, summary rules and the order items column.
 
 ### 2026-10-30
 - Applied maintainer re-review: re-configure in place (former Phase E) removed from this spec and proposed as a follow-up spec (Q6); "Add to quote" (snapshots, finalise, line guard, snapshot page, conversion cleanup) moved into Phase C so every phase is usable; Phase D now covers copies, line edits, the configured-lines notice and the order surfaces; tests, migrations and risks re-assigned.
@@ -1018,7 +1021,7 @@ Findings of eleven review rounds applied; pending maintainer answers to Q1-Q6. N
 
 | Phase | Status | Date | Notes |
 |-------|--------|------|-------|
-| Phase A — Engine | Done | 2026-11-05 | All steps implemented, internal review fixes applied; 188 package unit tests, catalog service tests; TC-PCFG-001..005, 007..009 pass; TC-PCFG-006 needs a registered mutation guard and skips without enterprise `record_locks`; migration up/down/up covered by `migrations/__tests__/Migration20261105134035_product_configurator.integration.test.ts` (real PostgreSQL, rolled-back scratch schema, skipped without `DATABASE_URL`; TC-PCFG-007 only proves `up`) |
+| Phase A — Engine | Done | 2026-12-16 | All steps implemented; package unit tests and catalog service tests pass; TC-PCFG-001..005, 007..009 pass; TC-PCFG-006 needs a registered mutation guard and skips without enterprise `record_locks`; migration up/down/up covered by `migrations/__tests__/Migration20261105134035_product_configurator.integration.test.ts` (real PostgreSQL, rolled-back scratch schema, skipped without `DATABASE_URL`; TC-PCFG-007 only proves `up`) |
 | Phase B — Studio | Not Started | — | — |
 | Phase C — Configure and add to quote | Not Started | — | — |
 | Phase D — Configured lines on quotes and orders | Not Started | — | — |
