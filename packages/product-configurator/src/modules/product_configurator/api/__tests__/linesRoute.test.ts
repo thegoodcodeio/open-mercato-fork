@@ -77,8 +77,13 @@ describe('POST /lines/update', () => {
     [{ quoteId: QUOTE_ID, lineId: LINE_ID, discount: { mode: 'percent', value: 120 } }],
     [{ quoteId: QUOTE_ID, lineId: LINE_ID, discount: { mode: 'amount' } }],
     [{ quoteId: QUOTE_ID, lineId: LINE_ID, name: '   ' }],
-  ])('answers 400 for %j without running the command', async (body) => {
-    expect((await post(body)).status).toBe(400)
+    [{ quoteId: QUOTE_ID, lineId: LINE_ID, discountPercent: 10 }],
+    [{ quoteId: QUOTE_ID, lineId: LINE_ID, name: 'Pump', discountPercent: 10 }],
+    [{ quoteId: QUOTE_ID, lineId: LINE_ID, discount: { mode: 'none', value: 5 } }],
+  ])('answers 400 invalid_request for %j without running the command', async (body) => {
+    const response = await post(body)
+    expect(response.status).toBe(400)
+    await expect(response.json()).resolves.toMatchObject({ code: 'invalid_request' })
     expect(commandExecuteMock).not.toHaveBeenCalled()
   })
 

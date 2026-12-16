@@ -490,12 +490,15 @@ export const snapshotsQuerySchema = z
   })
 
 export const lineDiscountSchema = z.discriminatedUnion('mode', [
-  z.object({ mode: z.literal('none') }),
-  z.object({ mode: z.literal('percent'), value: z.number().finite().gt(0).max(100) }),
-  z.object({ mode: z.literal('amount'), value: z.number().finite().gt(0).max(999_999_999_999) }),
+  z.object({ mode: z.literal('none') }).strict(),
+  z.object({ mode: z.literal('percent'), value: z.number().finite().gt(0).max(100) }).strict(),
+  z.object({ mode: z.literal('amount'), value: z.number().finite().gt(0).max(999_999_999_999) }).strict(),
 ])
 
-/** Commercial fields of a configured quote line; its configured inputs are never editable here. */
+/**
+ * Commercial fields of a configured quote line; its configured inputs are never editable here. Strict, so a
+ * sales line field such as `discountPercent` is refused instead of silently ignored.
+ */
 export const lineUpdateSchema = z
   .object({
     quoteId: z.string().uuid(),
@@ -505,6 +508,7 @@ export const lineUpdateSchema = z
     discount: lineDiscountSchema.optional(),
     taxRateId: z.string().uuid().nullable().optional(),
   })
+  .strict()
   .refine((input) => input.name !== undefined || input.comment !== undefined || input.discount !== undefined || input.taxRateId !== undefined, {
     message: 'nothing_to_update',
   })

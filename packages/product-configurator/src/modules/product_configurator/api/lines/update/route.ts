@@ -76,7 +76,7 @@ export const openApi: OpenApiRouteDoc = {
         },
       ],
       errors: [
-        { status: 400, description: 'Invalid request (nothing to update) or no single organization selected', schema: errorResponseSchema },
+        { status: 400, description: 'Invalid request (nothing to update, or a field this route does not take) or no single organization selected', schema: errorResponseSchema },
         { status: 403, description: 'Missing configurator or quote edit access', schema: errorResponseSchema },
         { status: 404, description: '`quote_not_found`, `line_not_found` or `tax_rate_not_found`', schema: errorResponseSchema },
         { status: 409, description: 'The quote changed since `updatedAt` (optimistic lock)', schema: errorResponseSchema },
