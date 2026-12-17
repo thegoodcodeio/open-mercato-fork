@@ -95,6 +95,8 @@
       "design_system.gallery.variantTitles.Minimal": "Minimal",
       "example.portal.dashboard.quickLinks.support.label": "Support",
       "finance_previews.screen.dashboardPeriod": "September 2026",
+      "product_configurator.lineDetails.name": "Name",
+      "product_configurator.orderItems.details": "Details",
       "product_configurator.studio.conditions.operator": "Operator",
       "product_configurator.studio.conditions.text": "Text",
       "product_configurator.studio.features.label": "Name",
