@@ -1,6 +1,6 @@
 {
   "name": "@open-mercato/product-configurator",
-  "version": "0.10.0",
+  "version": "0.12.0",
   "license": "MIT",
   "description": "Product configurator (CPQ) module for Open Mercato: rule-based product models, pricing and configured quote lines",
   "type": "module",
