@@ -110,6 +110,33 @@ describe('evaluatePrice', () => {
   })
 })
 
+describe('evaluatePrice: catalog prices with more than 4 decimals', () => {
+  it('keeps a price whose extra decimals are zeros', () => {
+    const result = price(structureOf(partsDefinition([{ id: 'washer', sku: 'WASHER', quantity: 2 }])), { WASHER: '1.250000' })
+    expect(result.errors).toEqual([])
+    expect(result.finalisable).toBe(true)
+    expect(result.netPrice).toBe('2.50')
+  })
+
+  it('adds the blocking error price_precision_unsupported, naming every line and each SKU once, instead of throwing', () => {
+    const structure = structureOf(
+      partsDefinition([
+        { id: 'first', sku: 'FINE', quantity: 1 },
+        { id: 'plain', sku: 'PLAIN', quantity: 1 },
+        { id: 'second', sku: 'FINE', quantity: 2 },
+      ]),
+    )
+    const result = price(structure, { FINE: '12.34567', PLAIN: '10.0000' })
+    expect(result.errors).toEqual([
+      { code: 'price_precision_unsupported', params: { bomIds: ['first', 'second'], skus: ['FINE'], unitPrices: ['12.34567'] } },
+    ])
+    expect(result.finalisable).toBe(false)
+    expect(result.bom.map((line) => line.bomId)).toEqual(['plain'])
+    expect(result.netPrice).toBe('10.00')
+    expect(result.hash).not.toBe(price(structure, { FINE: '12.3456', PLAIN: '10.0000' }).hash)
+  })
+})
+
 describe('evaluatePrice: SKUs named like Object.prototype members', () => {
   it('reports a missing unit price for SKU "constructor" instead of reading an inherited member', () => {
     let caught: unknown
@@ -182,6 +209,14 @@ describe('configuration hash', () => {
     const original = withWarning('Weight is {formula.weight} kg')
     const reworded = withWarning('The pump weighs {formula.weight} kg in total')
     expect(price(structureOf(reworded)).hash).toBe(price(structureOf(original)).hash)
+  })
+
+  it('leaves the params of forced changes out, so results stored before they existed keep their hash', () => {
+    const structure = structureOf(build())
+    const forced = { featureKey: 'cover', ruleId: 'F-COVER', from: false, to: true }
+    const withParams = price({ ...structure, forced: [{ ...forced, params: { 'formula.weight': 12 } }] })
+    const withoutParams = price({ ...structure, forced: [forced] })
+    expect(withParams.hash).toBe(withoutParams.hash)
   })
 
   it('changes when prices, selections or the model version change', () => {

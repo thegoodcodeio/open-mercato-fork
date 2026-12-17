@@ -106,7 +106,7 @@ describe('golden values on the reference telehandler', () => {
     // net = 41250.00 + 9150.50 + 1180.00 + 845.00 + 199.14 + 34.94 = 52659.58
     const { structure, priced } = evaluate('USD', LONG_BOOM_HIDDEN_HEATER, { ...USD_PRICES, 'TH-HOSE-M': HOSE_TIER_2 })
     expect(structure.forced).toEqual([
-      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true },
+      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true, params: { 'formula.hose_m': 28.5 } },
     ])
     expect(structure.visibility.heater).toBe(false)
     expect(structure.selections.heater).toBe(false)
@@ -136,7 +136,7 @@ describe('golden values on the reference telehandler', () => {
       { ruleId: 'W-LOW-NET-LOAD', params: { 'formula.net_load_kg': 2570 } },
     ])
     expect(structure.forced).toEqual([
-      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true },
+      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true, params: { 'formula.hose_m': 28.5 } },
     ])
     expect(structure.errors).toEqual([])
     expect(totals(priced)).toEqual([
@@ -159,7 +159,7 @@ describe('golden values on the reference telehandler', () => {
       { ruleId: 'W-BUCKET-LOAD', params: { 'feature.attachment': 'bucket', 'lookup.rated_load': 3000 } },
     ])
     expect(structure.forced).toEqual([
-      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true },
+      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true, params: { 'formula.hose_m': 28.5 } },
     ])
     expect(structure.errors).toEqual([])
     expect(totals(priced)).toEqual([
@@ -343,7 +343,7 @@ describe('golden values on the reference telehandler', () => {
     const { structure, priced } = evaluate('USD', { boom: '14', tyres: 'agri' }, { ...USD_PRICES, 'TH-HOSE-M': HOSE_TIER_2 })
     expect(structure.availability.tyres).toEqual({ allowedValues: ['standard', 'heavy'] })
     expect(structure.forced).toEqual([
-      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true },
+      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true, params: { 'formula.hose_m': 28.5 } },
       { featureKey: 'tyres', ruleId: 'F-TYRES-BOOM', from: 'agri', to: 'standard' },
     ])
     expect(structure.errors).toEqual([])
@@ -388,7 +388,7 @@ describe('golden values on the reference telehandler', () => {
     //     + 1545.00 + 891.00 + 264.00 + 238.90 + 312.41 = 60758.98
     const { structure, priced } = evaluate('USD', EVERY_EXTRA, { ...USD_PRICES, 'TH-HOSE-M': HOSE_TIER_2 })
     expect(structure.forced).toEqual([
-      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true },
+      { featureKey: 'aux_hydraulics', ruleId: 'F-LONG-BOOM-HYDRAULICS', from: false, to: true, params: { 'formula.hose_m': 28.5 } },
       { featureKey: 'cab', ruleId: 'F-WINTER-CAB', from: 'open', to: 'enclosed' },
       { featureKey: 'heater', ruleId: 'F-WINTER-HEATER', from: false, to: true },
     ])

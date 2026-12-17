@@ -161,6 +161,28 @@ describe('evaluateStructure: force rules', () => {
     expect(result.finalisable).toBe(true)
   })
 
+  it('carries the values of its message placeholders on a forced change, read like warnings', () => {
+    const definition = build((input) => {
+      input.features.push(choiceFeature('region', 7))
+      input.rules = [
+        {
+          ...setRule('SET-HEAVY', 1, { featureKey: 'region', value: 'y' }, { featureKey: 'motor', value: 'heavy' }),
+          messageTemplate: 'Region {feature.region} needs the heavy motor for {formula.pipe_meters} m of pipe.',
+        },
+      ]
+    })
+    const result = structureOf(definition, { region: 'y' })
+    expect(result.forced).toEqual([
+      {
+        featureKey: 'motor',
+        ruleId: 'SET-HEAVY',
+        from: 'standard',
+        to: 'heavy',
+        params: { 'feature.region': 'y', 'formula.pipe_meters': result.calculated.pipe_meters },
+      },
+    ])
+  })
+
   it('keeps the user value when the force condition does not hold', () => {
     const definition = build((input) => {
       input.features.push(choiceFeature('region', 7))

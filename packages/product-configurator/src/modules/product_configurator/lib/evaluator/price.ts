@@ -1,6 +1,7 @@
 import { hashConfiguration } from '../hash'
 import {
   canonicalDecimal,
+  fitsScale,
   formatScaled,
   PRICE_SCALE,
   QUANTITY_SCALE,
@@ -9,7 +10,7 @@ import {
   toScaledExact,
 } from '../money'
 import { ConfiguratorEvaluationError } from './errors'
-import type { PricedBomLine, PriceResult, SkuQuantity, StructureBomLine, StructureResult } from './types'
+import type { PricedBomLine, PriceResult, SkuQuantity, StructureBomLine, StructureError, StructureResult } from './types'
 
 export type PriceInput = {
   structure: StructureResult
@@ -33,11 +34,17 @@ export function evaluatePrice(input: PriceInput): PriceResult {
   const hashedBom: { sku: string; quantity: string; unitPrice: string; total: string }[] = []
 
   const missing = new Set<string>()
+  const unsupported = { bomIds: [] as string[], prices: new Map<string, string>() }
 
   for (const line of structure.bom) {
     const rawUnitPrice = Object.hasOwn(unitPrices, line.sku) ? unitPrices[line.sku] : undefined
     if (rawUnitPrice === undefined) {
       missing.add(line.sku)
+      continue
+    }
+    if (!fitsScale(rawUnitPrice, PRICE_SCALE)) {
+      unsupported.bomIds.push(line.bomId)
+      unsupported.prices.set(line.sku, rawUnitPrice)
       continue
     }
     const unitPrice = toScaledExact(rawUnitPrice, PRICE_SCALE)
@@ -59,6 +66,14 @@ export function evaluatePrice(input: PriceInput): PriceResult {
 
   if (missing.size > 0) throw new ConfiguratorEvaluationError('price_missing', { skus: [...missing] })
 
+  const errors: StructureError[] = [...structure.errors]
+  if (unsupported.bomIds.length > 0) {
+    errors.push({
+      code: 'price_precision_unsupported',
+      params: { bomIds: unsupported.bomIds, skus: [...unsupported.prices.keys()], unitPrices: [...unsupported.prices.values()] },
+    })
+  }
+
   const scaledCalculated: Record<string, string> = {}
   for (const [key, value] of Object.entries(structure.calculated)) {
     scaledCalculated[key] = toScaled(value, QUANTITY_SCALE).toString()
@@ -70,13 +85,15 @@ export function evaluatePrice(input: PriceInput): PriceResult {
     bom,
     skuQuantities: totalQuantitiesBySku(structure.bom),
     netPrice: formatScaled(netPrice, currencyExponent),
+    errors,
+    finalisable: errors.length === 0,
     hash: hashConfiguration({
       modelVersionId: structure.modelVersionId,
       modelVersionHash: structure.modelVersionHash,
       selections: structure.selections,
       calculated: scaledCalculated,
-      forced: structure.forced,
-      errors: structure.errors,
+      forced: structure.forced.map(({ featureKey, ruleId, from, to }) => ({ featureKey, ruleId, from, to })),
+      errors,
       warnings: structure.warnings,
       bom: hashedBom,
       currencyCode: structure.currencyCode,
